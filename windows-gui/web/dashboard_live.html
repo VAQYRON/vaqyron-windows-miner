@@ -1,0 +1,2634 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark" data-font-scale="auto">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="theme-color" content="#090d12" />
+<link rel="icon" type="image/png" href="/assets/vaqyron-logo.png" />
+<title>VAQYRON — Windows Mining Dashboard (TESTNET BETA)</title>
+<style>
+    @font-face {
+      font-family: "Cascadia Mono";
+      src: local("Cascadia Mono"), url("/assets/fonts/CascadiaMono.ttf") format("truetype");
+      font-weight: 200 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --font-sans: "Aptos", "Segoe UI Variable Text", "Segoe UI", sans-serif;
+      --font-display: "Aptos", "Segoe UI Variable Display", "Segoe UI", sans-serif;
+      --font-mono: "Cascadia Mono", Consolas, monospace;
+      --ui-font-scale: 1;
+      --fs-root: calc(clamp(12.5px, 0.35vw + 10.2px, 15px) * var(--ui-font-scale));
+      --fs-xs: calc(clamp(10.5px, 0.25vw + 8.6px, 12px) * var(--ui-font-scale));
+      --fs-sm: calc(clamp(11.5px, 0.28vw + 9.4px, 13px) * var(--ui-font-scale));
+      --fs-md: calc(clamp(13px, 0.32vw + 10.6px, 15px) * var(--ui-font-scale));
+      --fs-lg: calc(clamp(15px, 0.45vw + 12px, 18.5px) * var(--ui-font-scale));
+      --fs-kpi: calc(clamp(18px, 0.9vw + 12px, 25px) * var(--ui-font-scale));
+      --fs-hero: calc(clamp(28px, 2.2vw + 16px, 46px) * var(--ui-font-scale));
+      --fs-mono: calc(clamp(11px, 0.26vw + 9px, 13px) * var(--ui-font-scale));
+      --radius-sm: 2px;
+      --radius-md: 3px;
+      --radius-lg: 4px;
+      --transition: 160ms cubic-bezier(0.2, 0, 0, 1);
+    }
+
+    html[data-font-scale="auto"] { --ui-font-scale: 1; }
+    html[data-font-scale="small"] { --ui-font-scale: 0.9; }
+    html[data-font-scale="medium"] { --ui-font-scale: 1; }
+    html[data-font-scale="large"] { --ui-font-scale: 1.14; }
+
+    /* Authentic VAQYRON Website Dark Theme (extracted from vaqyron.com / site.css) */
+    [data-theme="dark"] {
+      color-scheme: dark;
+      --bg-canvas: #090d12;
+      --bg-shell: #0e141a;
+      --bg-card: #111920;
+      --bg-card-grad: linear-gradient(145deg, #111a21, #0b1117);
+      --bg-card-elev: #141e26;
+      --bg-input: #0a1016;
+      --bg-hover: rgba(195, 242, 124, 0.08);
+      --border-subtle: #1d272f;
+      --border-strong: #27323b;
+      --text-primary: #e9edf0;
+      --text-secondary: #b4bec5;
+      --text-muted: #929da5;
+      --text-dim: #859198;
+      --accent: #c3f27c;
+      --accent-bright: #c3f27c;
+      --accent-dim: #9abf63;
+      --accent-hover: #d1ff8d;
+      --accent-ink: #10160b;
+      --accent-soft: rgba(195, 242, 124, 0.12);
+      --accent-border: rgba(195, 242, 124, 0.34);
+      --cyan: #c3f27c;
+      --green: #c3f27c;
+      --green-soft: rgba(195, 242, 124, 0.14);
+      --amber: #d6c9af;
+      --amber-soft: rgba(214, 201, 175, 0.12);
+      --amber-border: rgba(214, 201, 175, 0.36);
+      --red: #f87171;
+      --red-solid: #dc2626;
+      --red-soft: rgba(239, 68, 68, 0.16);
+      --shadow-card: 0 2px 12px rgba(0, 0, 0, 0.38);
+      --chart-grid: rgba(146, 157, 165, 0.14);
+      --chart-fill-top: rgba(195, 242, 124, 0.28);
+      --chart-fill-bot: rgba(195, 242, 124, 0.0);
+    }
+
+    /* Authentic VAQYRON Website Light Theme (extracted from vaqyron.com / site.css) */
+    [data-theme="light"] {
+      color-scheme: light;
+      --bg-canvas: #f4f6f1;
+      --bg-shell: #ebefe9;
+      --bg-card: #ffffff;
+      --bg-card-grad: #ffffff;
+      --bg-card-elev: #f7faf4;
+      --bg-input: #f4f6f1;
+      --bg-hover: rgba(88, 119, 45, 0.09);
+      --border-subtle: #dfe5df;
+      --border-strong: #d0d9d1;
+      --text-primary: #17211d;
+      --text-secondary: #414f47;
+      --text-muted: #59675f;
+      --text-dim: #64716b;
+      --accent: #58772d;
+      --accent-bright: #4c6928;
+      --accent-dim: #627b40;
+      --accent-hover: #4c6928;
+      --accent-ink: #ffffff;
+      --accent-soft: rgba(88, 119, 45, 0.11);
+      --accent-border: rgba(88, 119, 45, 0.38);
+      --cyan: #58772d;
+      --green: #4c6928;
+      --green-soft: rgba(88, 119, 45, 0.13);
+      --amber: #756346;
+      --amber-soft: rgba(117, 99, 70, 0.12);
+      --amber-border: rgba(117, 99, 70, 0.36);
+      --red: #b91c1c;
+      --red-solid: #dc2626;
+      --red-soft: rgba(220, 38, 38, 0.12);
+      --shadow-card: 0 1px 3px rgba(23, 33, 29, 0.06), 0 4px 12px rgba(23, 33, 29, 0.04);
+      --chart-grid: rgba(23, 33, 29, 0.10);
+      --chart-fill-top: rgba(88, 119, 45, 0.24);
+      --chart-fill-bot: rgba(88, 119, 45, 0.0);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      height: 100%;
+      font-family: var(--font-sans);
+      font-size: var(--fs-root);
+      line-height: 1.48;
+      background: var(--bg-canvas);
+      color: var(--text-primary);
+      -webkit-font-smoothing: antialiased;
+      overflow: hidden;
+    }
+
+    html[data-theme="light"] body {
+      background-color: var(--bg-canvas);
+      background-image: radial-gradient(ellipse at 50% -15%, #e3ebd8 0, var(--bg-canvas) 55%);
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .app-shell {
+      display: grid;
+      grid-template-columns: clamp(196px, 18vw, 248px) minmax(0, 1fr);
+      height: 100vh;
+      width: 100vw;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      background: var(--bg-shell);
+      border-right: 1px solid var(--border-strong);
+      display: flex;
+      flex-direction: column;
+      padding: 16px 12px 12px;
+      user-select: none;
+      overflow-y: auto;
+      max-height: 100vh;
+      min-width: 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 2px 6px 14px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .wordmark-symbol {
+      position: relative;
+      width: 28px;
+      height: 32px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      transform: skew(-12deg);
+      flex-shrink: 0;
+    }
+    .wordmark-symbol i {
+      display: block;
+      width: 5px;
+      height: 100%;
+      background: var(--accent);
+      opacity: 0.88;
+    }
+    .wordmark-symbol i:nth-child(2) { height: 78%; opacity: 0.62; }
+    .wordmark-symbol i:nth-child(3) { height: 56%; opacity: 0.36; }
+
+    .brand-text { display: flex; flex-direction: column; min-width: 0; }
+    .brand-name {
+      font-family: var(--font-display);
+      font-size: var(--fs-lg);
+      font-weight: 800;
+      letter-spacing: 0.13em;
+      color: var(--text-primary);
+      line-height: 1.05;
+    }
+    .wordmark-period { color: var(--accent); }
+    .brand-sub {
+      font-family: var(--font-mono);
+      font-size: calc(9.5px * var(--ui-font-scale));
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    .testnet-badge {
+      margin: 12px 2px 12px;
+      padding: 7px 10px;
+      border-radius: var(--radius-sm);
+      background: var(--amber-soft);
+      border: 1px solid var(--amber-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: var(--fs-xs);
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      color: var(--amber);
+    }
+    .testnet-badge .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 10px var(--accent-border);
+      display: inline-block;
+      margin-right: 7px;
+    }
+
+    .nav-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      flex: 1;
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 11px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: var(--fs-sm);
+      font-weight: 600;
+      cursor: pointer;
+      text-align: left;
+      transition: background var(--transition), color var(--transition), border-color var(--transition);
+      width: 100%;
+    }
+
+    .nav-item:hover {
+      background: var(--bg-hover);
+      color: var(--accent);
+    }
+
+    .nav-item.active {
+      background: var(--accent-soft);
+      color: var(--accent-bright);
+      border-color: var(--accent-border);
+      font-weight: 700;
+    }
+
+    .nav-item svg { width: 16px; height: 16px; flex-shrink: 0; }
+
+    .sidebar-footer {
+      margin-top: auto;
+      padding-top: 10px;
+      border-top: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .service-mini {
+      background: var(--bg-card);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 9px 10px;
+      font-size: var(--fs-xs);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .service-mini-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      color: var(--text-secondary);
+    }
+    .status-pill-inline {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-family: var(--font-mono);
+      font-weight: 600;
+      font-size: var(--fs-xs);
+    }
+    .dot-sm { width: 7px; height: 7px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+    .dot-green { background: var(--green); }
+    .dot-amber { background: var(--amber); }
+    .dot-red { background: var(--red); }
+    .dot-teal { background: var(--accent); }
+    .dot-muted { background: var(--text-muted); }
+
+    /* Main Workspace */
+    .main-area {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      height: 100vh;
+    }
+
+    .topbar {
+      min-height: 56px;
+      height: auto;
+      background: var(--bg-shell);
+      border-bottom: 1px solid var(--border-strong);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px clamp(12px, 1.8vw, 22px);
+      flex-shrink: 0;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      flex-wrap: wrap;
+    }
+
+    .page-title {
+      font-family: var(--font-display);
+      font-size: var(--fs-lg);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+      white-space: nowrap;
+    }
+
+    .proto-pill {
+      font-family: var(--font-mono);
+      font-size: var(--fs-xs);
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      padding: 3px 9px;
+      border-radius: var(--radius-sm);
+      background: var(--accent-soft);
+      color: var(--accent-bright);
+      border: 1px solid var(--accent-border);
+      white-space: nowrap;
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .power-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-card);
+      border: 1px solid var(--border-strong);
+      font-size: var(--fs-xs);
+      font-weight: 600;
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: border-color var(--transition), color var(--transition);
+    }
+    .power-chip:hover { border-color: var(--accent-border); color: var(--accent); }
+
+    .icon-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--bg-card);
+      color: var(--text-secondary);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      transition: background var(--transition), color var(--transition), border-color var(--transition);
+    }
+    .icon-btn:hover { background: var(--bg-hover); color: var(--accent); border-color: var(--accent-border); }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 8px 16px;
+      border-radius: var(--radius-sm);
+      font-size: var(--fs-sm);
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: background var(--transition), border-color var(--transition), transform var(--transition), opacity var(--transition);
+      white-space: nowrap;
+    }
+    .btn:active:not(:disabled) { transform: translateY(1px); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary {
+      background: var(--accent);
+      color: var(--accent-ink);
+      border-color: var(--accent);
+    }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); }
+    .btn-danger {
+      background: var(--red-soft);
+      color: var(--red);
+      border-color: rgba(248, 113, 113, 0.42);
+    }
+    .btn-danger:hover:not(:disabled) { background: rgba(248, 113, 113, 0.24); }
+    .btn-secondary {
+      background: var(--bg-card);
+      color: var(--text-primary);
+      border-color: var(--border-strong);
+    }
+    .btn-secondary:hover:not(:disabled) { background: var(--bg-hover); border-color: var(--accent-border); color: var(--accent-bright); }
+    .btn-sm { padding: 5px 11px; font-size: var(--fs-xs); }
+
+    /* Content scroll area */
+    .content-scroll {
+      flex: 1;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding: clamp(12px, 1.4vw, 18px) clamp(12px, 1.8vw, 22px) 22px;
+      min-width: 0;
+    }
+
+    .proto-bar {
+      background: var(--bg-card);
+      border: 1px solid var(--border-strong);
+      border-left: 3px solid var(--accent);
+      border-radius: var(--radius-sm);
+      padding: 8px 12px;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: var(--fs-xs);
+      color: var(--text-secondary);
+      flex-wrap: wrap;
+    }
+    .proto-bar strong { color: var(--text-primary); }
+    .proto-bar-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .view { display: none; flex-direction: column; gap: 14px; min-width: 0; }
+    .view.active { display: flex; }
+
+    /* Grid helpers (minmax(0,1fr) prevents long text from overflowing grid tracks) */
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .grid-2-1 { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); gap: 12px; }
+    .grid-hero { display: grid; grid-template-columns: minmax(260px, 340px) minmax(0, 1fr); gap: 14px; }
+
+    .grid-4 > *, .grid-3 > *, .grid-2 > *, .grid-2-1 > *, .grid-hero > * { min-width: 0; }
+
+    @media (max-width: 1180px) {
+      .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .grid-hero { grid-template-columns: minmax(0, 1fr); }
+      .grid-2-1 { grid-template-columns: minmax(0, 1fr); }
+    }
+    /* High-DPI (175%-200%) & reduced window responsive top navigation strip (never hides nav!) */
+    @media (max-width: 860px) {
+      .app-shell {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: auto minmax(0, 1fr);
+      }
+      .sidebar {
+        border-right: none;
+        border-bottom: 1px solid var(--border-strong);
+        padding: 8px 12px;
+        max-height: none;
+        overflow-y: visible;
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px 12px;
+      }
+      .brand { border-bottom: none; padding: 0; }
+      .testnet-badge { margin: 0; padding: 4px 8px; }
+      .nav-list {
+        flex-direction: row;
+        flex-wrap: wrap;
+        gap: 4px;
+        flex: 1 1 auto;
+      }
+      .nav-item { width: auto; padding: 6px 10px; }
+      .sidebar-footer { display: none; }
+      .main-area { height: auto; min-height: 0; }
+      .grid-2 { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (max-width: 580px) {
+      .grid-4, .grid-3 { grid-template-columns: minmax(0, 1fr); }
+    }
+
+    /* Cards */
+    .card {
+      background: var(--bg-card-grad);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      padding: clamp(12px, 1.4vw, 17px);
+      box-shadow: var(--shadow-card);
+      transition: border-color var(--transition);
+      min-width: 0;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    .card-title {
+      font-size: var(--fs-md);
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      color: var(--text-primary);
+    }
+
+    .card-subtitle {
+      font-size: var(--fs-xs);
+      color: var(--text-muted);
+      margin-top: 2px;
+      overflow-wrap: anywhere;
+    }
+
+    /* Prominent Live Hashrate Card (VAQYRON feature card accent glow) */
+    .hashrate-hero {
+      background: radial-gradient(circle at 94% 10%, rgba(195, 242, 124, 0.09), transparent 46%), var(--bg-card);
+      border: 1px solid var(--accent-border);
+      border-radius: var(--radius-md);
+      padding: clamp(14px, 1.5vw, 18px);
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+      min-width: 0;
+    }
+    [data-theme="light"] .hashrate-hero {
+      background: radial-gradient(circle at 94% 10%, rgba(88, 119, 45, 0.08), transparent 46%), #ffffff;
+    }
+
+    .hashrate-eyebrow {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: var(--fs-xs);
+      font-weight: 600;
+      color: var(--accent-dim);
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      flex-wrap: wrap;
+    }
+
+    .hashrate-display {
+      font-family: var(--font-mono);
+      font-size: var(--fs-hero);
+      font-weight: 700;
+      line-height: 1.05;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.04em;
+      color: var(--accent);
+      display: flex;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 7px;
+      overflow-wrap: anywhere;
+    }
+    .hashrate-unit {
+      font-size: var(--fs-lg);
+      font-weight: 600;
+      color: var(--accent-dim);
+    }
+
+    .state-banner {
+      font-size: var(--fs-sm);
+      color: var(--text-secondary);
+      line-height: 1.45;
+      overflow-wrap: anywhere;
+    }
+
+    .hero-meta-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding-top: 10px;
+      border-top: 1px solid var(--border-subtle);
+      font-family: var(--font-mono);
+      font-size: var(--fs-xs);
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .kpi-label {
+      font-family: var(--font-mono);
+      font-size: var(--fs-xs);
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .kpi-value {
+      font-family: var(--font-mono);
+      font-size: var(--fs-kpi);
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-primary);
+      margin-top: 6px;
+      letter-spacing: -0.03em;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+      line-height: 1.2;
+    }
+    .kpi-value .unit {
+      font-size: var(--fs-sm);
+      font-weight: 600;
+      color: var(--accent-dim);
+      margin-left: 3px;
+    }
+
+    .kpi-meta {
+      font-size: var(--fs-xs);
+      color: var(--text-muted);
+      margin-top: 5px;
+      line-height: 1.4;
+      font-variant-numeric: tabular-nums;
+      overflow-wrap: anywhere;
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-family: var(--font-mono);
+      font-size: var(--fs-xs);
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      padding: 2px 8px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      white-space: nowrap;
+    }
+    .tag-green { background: var(--green-soft); color: var(--green); border-color: var(--accent-border); }
+    .tag-teal { background: var(--accent-soft); color: var(--accent-bright); border-color: var(--accent-border); }
+    .tag-amber { background: var(--amber-soft); color: var(--amber); border-color: var(--amber-border); }
+    .tag-red { background: var(--red-soft); color: var(--red); border-color: rgba(248, 113, 113, 0.35); }
+    .tag-muted { background: var(--bg-hover); color: var(--text-secondary); border-color: var(--border-subtle); }
+
+    /* Chart */
+    .chart-wrap {
+      position: relative;
+      height: clamp(140px, 20vh, 185px);
+      width: 100%;
+    }
+    canvas#hashrateChart {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .seg-group {
+      display: inline-flex;
+      background: var(--bg-input);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 2px;
+    }
+    .seg-btn {
+      padding: 3px 10px;
+      font-family: var(--font-mono);
+      font-size: var(--fs-xs);
+      font-weight: 600;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: background var(--transition), color var(--transition);
+    }
+    .seg-btn:hover { color: var(--accent); }
+    .seg-btn.active {
+      background: var(--accent-soft);
+      color: var(--accent-bright);
+    }
+
+    /* Progress bar */
+    .progress-track {
+      height: 8px;
+      width: 100%;
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      margin: 8px 0 6px;
+    }
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent-dim) 0%, var(--accent) 100%);
+      transition: width 260ms ease;
+    }
+
+    /* Profile cards (deferred / disabled in single-worker baseline) */
+    .profile-card {
+      background: var(--bg-card-elev);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      padding: 13px 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 0;
+    }
+    .profile-card.active-baseline {
+      border-color: var(--accent-border);
+      background: var(--accent-soft);
+    }
+    .profile-card.disabled-card {
+      opacity: 0.62;
+      cursor: not-allowed;
+    }
+    .profile-head { display: flex; justify-content: space-between; align-items: center; font-weight: 700; gap: 6px; flex-wrap: wrap; }
+    .profile-desc { font-size: var(--fs-xs); color: var(--text-secondary); }
+
+    /* Tables (anti-clipping for long txids, addresses, block hashes) */
+    .table-wrap { overflow-x: auto; max-width: 100%; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: var(--fs-sm);
+    }
+    th {
+      text-align: left;
+      padding: 8px 10px;
+      font-family: var(--font-mono);
+      font-size: var(--fs-xs);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      border-bottom: 1px solid var(--border-strong);
+      white-space: nowrap;
+    }
+    td {
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--border-subtle);
+      color: var(--text-primary);
+      font-variant-numeric: tabular-nums;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+    tr:last-child td { border-bottom: none; }
+    .mono {
+      font-family: var(--font-mono);
+      font-size: var(--fs-mono);
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+
+    /* Address Box */
+    .address-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      font-family: var(--font-mono);
+      font-size: var(--fs-mono);
+      overflow-wrap: anywhere;
+      word-break: break-all;
+      min-width: 0;
+    }
+    .address-box > span { min-width: 0; flex: 1 1 200px; }
+
+    /* Form Controls */
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px 16px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .setting-row:last-child { border-bottom: none; }
+    .setting-label { font-weight: 600; color: var(--text-primary); font-size: var(--fs-sm); }
+    .setting-desc { font-size: var(--fs-xs); color: var(--text-muted); margin-top: 2px; }
+
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 40px;
+      height: 22px;
+      flex-shrink: 0;
+    }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute;
+      inset: 0;
+      background: var(--bg-input);
+      border: 1px solid var(--border-strong);
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background var(--transition);
+    }
+    .slider::before {
+      content: "";
+      position: absolute;
+      width: 16px;
+      height: 16px;
+      left: 2px;
+      top: 2px;
+      background: var(--text-secondary);
+      border-radius: 50%;
+      transition: transform var(--transition), background var(--transition);
+    }
+    .switch input:checked + .slider {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+    .switch input:checked + .slider::before {
+      transform: translateX(18px);
+      background: var(--accent-ink);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+    }
+    input[type="range"]:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    select, input[type="text"], input[type="number"] {
+      background: var(--bg-input);
+      color: var(--text-primary);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 5px 10px;
+      font-size: var(--fs-xs);
+      font-family: var(--font-sans);
+    }
+    select:hover, input[type="text"]:hover, input[type="number"]:hover {
+      border-color: var(--accent-border);
+    }
+
+    /* Log Viewer */
+    .log-box {
+      background: var(--bg-input);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 11px 12px;
+      font-family: var(--font-mono);
+      font-size: var(--fs-xs);
+      line-height: 1.55;
+      max-height: 185px;
+      overflow-y: auto;
+      color: var(--text-secondary);
+    }
+    .log-line { white-space: pre-wrap; word-break: break-all; }
+    .log-ts { color: var(--text-muted); }
+    .log-ev { color: var(--accent-bright); font-weight: 600; }
+
+    /* Accordion */
+    details.faq {
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 9px 13px;
+      background: var(--bg-card-elev);
+    }
+    details.faq + details.faq { margin-top: 8px; }
+    details.faq summary {
+      cursor: pointer;
+      font-weight: 600;
+      font-size: var(--fs-sm);
+      color: var(--text-primary);
+    }
+    details.faq p {
+      margin-top: 7px;
+      font-size: var(--fs-xs);
+      color: var(--text-secondary);
+      line-height: 1.6;
+    }
+
+    /* Modals (VAQYRON branded + DPI-safe max-height scroll) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(9, 13, 18, 0.78);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--bg-card);
+      border: 1px solid var(--accent-border);
+      border-radius: var(--radius-lg);
+      width: 100%;
+      max-width: 510px;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: clamp(16px, 2vw, 22px);
+      box-shadow: 0 20px 56px rgba(0, 0, 0, 0.55);
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .modal-title { font-family: var(--font-display); font-size: var(--fs-lg); font-weight: 700; }
+
+    .step-box {
+      background: var(--bg-card-elev);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .step-num { font-family: var(--font-mono); font-size: var(--fs-xs); font-weight: 700; color: var(--accent-bright); text-transform: uppercase; letter-spacing: 0.1em; }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 22px;
+      background: var(--bg-card-elev);
+      color: var(--text-primary);
+      border: 1px solid var(--accent-border);
+      padding: 10px 15px;
+      border-radius: var(--radius-sm);
+      font-size: var(--fs-sm);
+      font-weight: 600;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.42);
+      opacity: 0;
+      transform: translateY(8px);
+      pointer-events: none;
+      transition: opacity 180ms ease, transform 180ms ease;
+      z-index: 200;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    .kv-list { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+    .kv-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px 12px;
+      font-size: var(--fs-sm);
+      padding-bottom: 7px;
+      border-bottom: 1px solid var(--border-subtle);
+      min-width: 0;
+    }
+    .kv-row:last-child { border-bottom: none; padding-bottom: 0; }
+    .kv-k { color: var(--text-muted); }
+    .kv-v {
+      color: var(--text-primary);
+      font-weight: 600;
+      text-align: right;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+      min-width: 0;
+    }
+
+    a.ext-link {
+      color: var(--accent-bright);
+      text-decoration: none;
+      font-weight: 600;
+    }
+    a.ext-link:hover { text-decoration: underline; }
+
+    .status-strip {
+      display: grid;
+      grid-template-columns: minmax(0, 1.4fr) repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      align-items: center;
+    }
+    @media (max-width: 1100px) {
+      .status-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 580px) {
+      .status-strip { grid-template-columns: minmax(0, 1fr); }
+    }
+    .status-cell {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      padding-left: 12px;
+      border-left: 1px solid var(--border-strong);
+      min-width: 0;
+    }
+    .status-cell:first-child { padding-left: 0; border-left: none; }
+    .status-cell-label { font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--text-muted); letter-spacing: 0.06em; text-transform: uppercase; }
+    .status-cell-val { font-size: var(--fs-sm); font-weight: 600; color: var(--text-primary); display: flex; align-items: center; gap: 6px; overflow-wrap: anywhere; }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Sidebar -->
+    <aside class="sidebar" aria-label="Primary Navigation">
+      <div class="brand">
+        <span class="wordmark-symbol" aria-hidden="true"><i></i><i></i><i></i></span>
+        <div class="brand-text">
+          <span class="brand-name">VAQYRON<span class="wordmark-period">.</span></span>
+          <span class="brand-sub">WINDOWS MINER · VQRN</span>
+        </div>
+      </div>
+
+      <div class="testnet-badge" role="status" title="TESTNET rewards have no guaranteed monetary value. Mainnet is disabled.">
+        <span><span class="dot"></span>TESTNET BETA</span>
+        <span>TESTNET</span>
+      </div>
+
+      <nav class="nav-list">
+        <button class="nav-item active" data-view="overview">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+          Overview
+        </button>
+        <button class="nav-item" data-view="mining">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"/></svg>
+          Mining
+        </button>
+        <button class="nav-item" data-view="wallet">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4z"/></svg>
+          Wallet
+        </button>
+        <button class="nav-item" data-view="network">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+          Network
+        </button>
+        <button class="nav-item" data-view="settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          Settings &amp; Support
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="service-mini">
+          <div class="service-mini-row">
+            <span>Core Service</span>
+            <span id="sidebarCoreState" class="status-pill-inline" style="color: var(--green);">Unavailable</span>
+          </div>
+          <div class="service-mini-row">
+            <span>Miner Service</span>
+            <span id="sidebarMinerState" class="status-pill-inline" style="color: var(--green);">Unavailable</span>
+          </div>
+          <div class="service-mini-row">
+            <span>Chain Sync</span>
+            <span id="sidebarSyncState" class="status-pill-inline" style="color: var(--accent-bright);">Unavailable</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Area -->
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <h1 id="pageTitle" class="page-title">Overview</h1>
+          <span class="proto-pill" title="Local testnet service status">LIVE SERVICE BROKER</span>
+        </div>
+        <div class="topbar-right">
+          <button id="welcomeBtn" class="power-chip" title="Open First-Launch Welcome Guide">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            <span>Welcome Guide</span>
+          </button>
+          <button id="powerToggleBtn" class="power-chip" title="Current power source">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+            <span id="powerChipText">Unavailable</span>
+          </button>
+          <button id="themeToggleBtn" class="icon-btn" title="Toggle Dark / Light Theme" aria-label="Toggle Theme">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+          </button>
+          <!-- Single consistent primary Start/Stop Mining button across the entire app -->
+          <button id="primaryMiningBtn" class="btn btn-danger">Stop Mining</button>
+        </div>
+      </header>
+
+      <main class="content-scroll">
+        <div class="proto-bar"><div><strong>TESTNET BETA (Live Mode):</strong> TESTNET rewards carry <strong>no guaranteed monetary value</strong>. MAINNET is disabled.</div><span class="tag tag-teal" id="liveConnBadge">Connecting...</span></div>
+
+        <!-- ==================== OVERVIEW VIEW ==================== -->
+        <section id="view-overview" class="view active">
+          <!-- Top Band: Prominent Live Hashrate + Live Graph side-by-side -->
+          <div class="grid-hero">
+            <div class="hashrate-hero">
+              <div class="hashrate-eyebrow">
+                <span>Live Hashrate</span>
+                <span id="heroStateTag" class="tag tag-green">Unavailable</span>
+              </div>
+              <div class="hashrate-display">
+                <span id="heroHashrate">--</span>
+                <span class="hashrate-unit">H/s</span>
+              </div>
+              <div id="heroStateDesc" class="state-banner">
+                Waiting for service status.
+              </div>
+              <div class="hero-meta-row">
+                <span>Session Uptime: <strong id="heroUptime" style="color:var(--text-primary);">--:--:--</strong></span>
+                <span id="heroWorkerLabel">1 Thread (Verified)</span>
+              </div>
+            </div>
+
+            <div class="card" style="display:flex;flex-direction:column;justify-content:space-between;">
+              <div class="card-header" style="margin-bottom:6px;">
+                <div>
+                  <div class="card-title">Live Performance History</div>
+                  <div class="card-subtitle">Live Yespower hashes per second from verified native worker scans</div>
+                </div>
+                <div class="seg-group" id="chartRangeGroup">
+                  <button class="seg-btn active" data-range="5m">5m</button>
+                  <button class="seg-btn" data-range="1h">1h</button>
+                  <button class="seg-btn" data-range="24h">24h</button>
+                </div>
+              </div>
+              <div class="chart-wrap">
+                <canvas id="hashrateChart"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <!-- 4-Column KPI Row: Separate Available Balance & Immature Rewards cards -->
+          <div class="grid-4">
+            <div class="card">
+              <div class="kpi-label">Available Balance <span class="tag tag-green">Spendable</span></div>
+              <div class="kpi-value" data-bind="avail-bal">Unavailable</div>
+              <div class="kpi-meta">TESTNET balance (no monetary value)</div>
+            </div>
+            <div class="card">
+              <div class="kpi-label">Immature Rewards <span class="tag tag-amber">Maturing</span></div>
+              <div class="kpi-value" data-bind="imm-bal">Unavailable</div>
+              <div class="kpi-meta">New blocks wait 100 confirmations to mature</div>
+            </div>
+            <div class="card">
+              <div class="kpi-label">Total Blocks Mined <span class="tag tag-teal">TESTNET</span></div>
+              <div class="kpi-value" id="ovBlocksVal">--</div>
+              <div class="kpi-meta" id="ovBlocksMeta">--</div>
+            </div>
+            <div class="card">
+              <div class="kpi-label">Total Mining Rewards <span class="tag tag-muted">All-Time</span></div>
+              <div class="kpi-value" id="ovRewardsVal">Unavailable</div>
+              <div class="kpi-meta">12.00 VQRN subsidy per mined block</div>
+            </div>
+          </div>
+
+          <!-- Compact Beginner-Friendly Sync & Status Bar -->
+          <div class="card">
+            <div class="status-strip">
+              <div class="status-cell">
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                  <span class="status-cell-label">Blockchain Synchronization</span>
+                  <span id="syncPctText" style="font-size:12px;font-weight:700;color:var(--accent-bright);font-variant-numeric:tabular-nums;">Unavailable</span>
+                </div>
+                <div class="progress-track"><div id="syncProgressFill" class="progress-fill" style="width:0%;"></div></div>
+                <span id="syncDetailText" style="font-size:11.5px;color:var(--text-secondary);">Waiting for chain information</span>
+              </div>
+              <div class="status-cell">
+                <span class="status-cell-label">Core Engine</span>
+                <span id="ovCoreCell" class="status-cell-val">Unavailable</span>
+              </div>
+              <div class="status-cell">
+                <span class="status-cell-label">Miner Worker</span>
+                <span id="ovMinerCell" class="status-cell-val">Unavailable</span>
+              </div>
+              <div class="status-cell">
+                <span class="status-cell-label">Wallet Status</span>
+                <span class="status-cell-val" id="walletState">Unavailable</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== MINING VIEW ==================== -->
+        <section id="view-mining" class="view">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Worker Baseline &amp; Deferred Performance Profiles</div>
+                <div class="card-subtitle">Verified single-worker engine enforces 1 native Yespower worker thread. Multi-thread profiles are disabled until implemented and verified.</div>
+              </div>
+              <span class="tag tag-teal">Single-Worker Active</span>
+            </div>
+            <div class="grid-3">
+              <div class="profile-card active-baseline">
+                <div class="profile-head"><span>Verified Baseline</span><span class="tag tag-green">Active</span></div>
+                <div class="profile-desc">1 verified native Yespower CPU thread. Verified stability on AC and battery with low thermal impact.</div>
+              </div>
+              <div class="profile-card disabled-card" title="Deferred until multi-worker support is verified">
+                <div class="profile-head"><span>Eco / Balanced Profiles</span><span class="tag tag-muted">Deferred</span></div>
+                <div class="profile-desc">OS priority scaling and multi-thread presets are disabled until multi-thread worker verification completes.</div>
+              </div>
+              <div class="profile-card disabled-card" title="Deferred until multi-worker support is verified">
+                <div class="profile-head"><span>Maximum Performance</span><span class="tag tag-muted">Deferred</span></div>
+                <div class="profile-desc">Multi-core nonce partitioning (up to N−1 logical cores) is deferred to a future verified release.</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <div class="card-title">CPU Threads (Single-Worker Baseline)</div>
+                  <div class="card-subtitle">Native worker enforces exactly 1 CPU thread</div>
+                </div>
+                <span class="tag tag-teal">1 Thread</span>
+              </div>
+              <div style="margin: 8px 0 12px;">
+                <input type="range" id="threadSlider" min="1" max="8" value="1" disabled aria-label="CPU thread count locked to 1" />
+                <div style="display:flex;justify-content:space-between;font-size:11.5px;color:var(--text-muted);margin-top:4px;">
+                  <span>1 Thread (Verified)</span>
+                  <span>Multi-thread: Deferred</span>
+                </div>
+              </div>
+              <div class="kv-list">
+                <div class="kv-row"><span class="kv-k">Worker Binary</span><span class="kv-v" style="color:var(--green);">SHA-256 Verified (vaqyron_mining_worker.dll)</span></div>
+                <div class="kv-row"><span class="kv-k">Session Nonces Scanned</span><span id="miningAttemptsVal" class="kv-v mono">--</span></div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <div class="card-title">Power &amp; Battery Protection</div>
+                  <div class="card-subtitle">Enforced by Miner service so protection persists if GUI closes</div>
+                </div>
+                <span id="powerStateBadge" class="tag tag-green">Unavailable</span>
+              </div>
+              <div class="setting-row" style="padding-top:2px;">
+                <div>
+                  <div class="setting-label">Pause mining automatically on battery</div>
+                  <div class="setting-desc">Pauses hashing on DC power and resumes cleanly when AC returns.</div>
+                </div>
+                <label class="switch">
+                  <input type="checkbox" id="batteryProtectToggle" checked />
+                  <span class="slider"></span>
+                </label>
+              </div>
+              <div class="kv-row" style="margin-top:8px;border-bottom:none;">
+                <span class="kv-k">Power Status</span>
+                <span id="batteryChargeVal" class="kv-v">Unavailable</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid-3">
+            <div class="card">
+              <div class="kpi-label">Total System CPU Usage</div>
+              <div class="kpi-value" id="cpuUsageVal">Unavailable</div>
+              <div class="kpi-meta" id="cpuLogicalMeta">Normalized across logical processors</div>
+              <div class="kv-row" style="margin-top:10px;">
+                <span class="kv-k">VAQYRON Miner CPU</span>
+                <span class="kv-v mono" id="minerCpuVal">Unavailable</span>
+              </div>
+              <div class="kv-row">
+                <span class="kv-k">VAQYRON Core CPU</span>
+                <span class="kv-v mono" id="coreCpuVal">Unavailable</span>
+              </div>
+              <div class="kv-row">
+                <span class="kv-k">GUI + WebView2 CPU</span>
+                <span class="kv-v mono" id="guiCpuVal">Unavailable</span>
+              </div>
+            </div>
+            <div class="card">
+              <div class="kpi-label">Total VAQYRON RAM</div>
+              <div class="kpi-value" id="memUsageVal">Unavailable</div>
+              <div class="kpi-meta">Live working set (deduplicated process trees)</div>
+              <div class="kv-row" style="margin-top:10px;">
+                <span class="kv-k">Miner RAM</span>
+                <span class="kv-v mono" id="minerMemVal">Unavailable</span>
+              </div>
+              <div class="kv-row">
+                <span class="kv-k">Core RAM</span>
+                <span class="kv-v mono" id="coreMemVal">Unavailable</span>
+              </div>
+              <div class="kv-row">
+                <span class="kv-k">GUI + WebView2 RAM</span>
+                <span class="kv-v mono" id="guiMemVal">Unavailable</span>
+              </div>
+            </div>
+            <div class="card">
+              <div class="kpi-label">CPU Temperature <span class="tag tag-muted">Honest Fallback</span></div>
+              <div class="kpi-value" style="font-size:20px;color:var(--text-secondary);">Unavailable</div>
+              <div class="kpi-meta">No unprivileged Windows thermal sensor exposed</div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Recent Mined Block History</div>
+                <div class="card-subtitle">Most recent active-chain wallet rewards reported by CoreOwner</div>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Height</th>
+                    <th>Block Hash</th>
+                    <th>Status</th>
+                    <th>Reward</th>
+                    <th>Maturity (100 blocks)</th>
+                    <th>Time (UTC)</th>
+                  </tr>
+                </thead>
+                <tbody id="recentBlocks"><tr><td colspan="6">Unavailable</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== WALLET VIEW ==================== -->
+        <section id="view-wallet" class="view">
+          <div class="grid-3">
+            <div class="card">
+              <div class="kpi-label">Available Balance <span class="tag tag-green">Spendable</span></div>
+              <div class="kpi-value" data-bind="avail-bal">Unavailable</div>
+              <div class="kpi-meta">TESTNET coins have no guaranteed monetary value</div>
+            </div>
+            <div class="card">
+              <div class="kpi-label">Immature Rewards <span class="tag tag-amber">Maturing</span></div>
+              <div class="kpi-value" data-bind="imm-bal">Unavailable</div>
+              <div class="kpi-meta">Becomes spendable automatically after 100 blocks</div>
+            </div>
+            <div class="card">
+              <div class="kpi-label">Wallet Custody <span class="tag tag-teal">Isolated</span></div>
+              <div class="kpi-value" style="font-size:18px;margin-top:9px;">CoreOwner Protected</div>
+              <div class="kpi-meta">Private keys never leave VAQYRON-Testnet-Core</div>
+            </div>
+          </div>
+
+          <div class="grid-2-1">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <div class="card-title">Receiving &amp; Payout Address</div>
+                  <div class="card-subtitle">Mining payout address on TESTNET (prefix: tvqrn)</div>
+                </div>
+                <span id="ownershipBadge" class="tag tag-muted">Ownership unavailable</span>
+              </div>
+              <div class="address-box">
+                <span id="payoutAddress">Unavailable</span>
+              </div>
+              <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap;">
+                <button class="btn btn-primary btn-sm" id="copyAddrBtn">Copy Address</button>
+                <button class="btn btn-secondary btn-sm" id="showQrBtn">Show QR Code</button>
+                <button class="btn btn-secondary btn-sm" id="newRecvAddrBtn">New Receiving Address</button>
+                <button class="btn btn-secondary btn-sm" id="openExplorerAddrBtn">View on explorer.vaqyron.com ↗</button>
+              </div>
+            </div>
+
+            <div class="card" style="display:flex;flex-direction:column;justify-content:space-between;gap:10px;">
+              <div>
+                <div class="card-title">Wallet Self-Custody &amp; Encrypted Backup</div>
+                <div class="card-subtitle" style="margin-top:4px;">Protected by CoreOwner's dedicated authenticated custody channel. All secret operations open in a native Windows dialog outside the WebView and require local user reauthentication.</div>
+              </div>
+              <div class="kv-row" style="border-bottom:none;padding-bottom:0;">
+                <span class="kv-k">Verified Backup This Session</span>
+                <span class="kv-v" id="backupReceipt">Unavailable</span>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button class="btn btn-secondary btn-sm" id="exportPrivKeyBtn">Export Private Key</button>
+                <button class="btn btn-secondary btn-sm" id="exportDescriptorsBtn">Export Recovery Descriptors</button>
+                <button class="btn btn-secondary btn-sm" id="importCustodyBtn">Import Key / Descriptors</button>
+                <button class="btn btn-primary btn-sm" id="encryptedBackupBtn">Encrypted Backup</button>
+                <button class="btn btn-secondary btn-sm" id="encryptedRestoreBtn">Restore Backup</button>
+                <button class="btn btn-secondary btn-sm" id="openBackupModalBtn">Quick Core Backup</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card" id="sendVqrnCard">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Send VQRN <span class="tag tag-amber">TESTNET ONLY</span></div>
+                <div class="card-subtitle">Send mature spendable tVQRN (100-block coinbase maturity required). Fee preview, confirmation, and Windows reauthentication execute natively in CoreOwner.</div>
+              </div>
+              <div style="text-align:right;font-size:12px;color:var(--text-secondary);">
+                Spendable: <strong style="color:var(--text-primary);" data-bind="avail-bal">Unavailable</strong>
+                &nbsp;•&nbsp; Immature: <strong style="color:var(--text-primary);" data-bind="imm-bal">Unavailable</strong>
+              </div>
+            </div>
+            <div style="display:grid;grid-template-columns:2fr 1fr auto;gap:10px;align-items:end;flex-wrap:wrap;">
+              <div>
+                <label for="sendRecipientInput" style="display:block;font-size:12px;color:var(--text-secondary);margin-bottom:4px;">Recipient TESTNET Address (tvqrn1...)</label>
+                <input id="sendRecipientInput" type="text" placeholder="tvqrn1q..." autocomplete="off" spellcheck="false" style="width:100%;padding:8px 10px;border-radius:8px;border:1px solid var(--border);background:var(--bg-subtle);color:var(--text-primary);font-family:monospace;font-size:12.5px;">
+              </div>
+              <div>
+                <label for="sendAmountInput" style="display:block;font-size:12px;color:var(--text-secondary);margin-bottom:4px;">Amount (tVQRN)</label>
+                <div style="display:flex;gap:6px;">
+                  <input id="sendAmountInput" type="text" placeholder="0.00000000" autocomplete="off" style="width:100%;padding:8px 10px;border-radius:8px;border:1px solid var(--border);background:var(--bg-subtle);color:var(--text-primary);font-family:monospace;font-size:12.5px;">
+                  <button class="btn btn-secondary btn-sm" id="sendMaxBtn" type="button" title="Send entire spendable balance minus estimated network fee">Max</button>
+                </div>
+              </div>
+              <button class="btn btn-primary" id="sendVqrnBtn" type="button">Review &amp; Send</button>
+            </div>
+            <div id="sendStatusBar" style="margin-top:10px;font-size:12.5px;color:var(--text-secondary);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+              <span id="sendStatusText">Enter a VAQYRON TESTNET address and amount (or click Max) to preview fee and total debit.</span>
+              <button class="btn btn-secondary btn-sm" id="openLastTxExplorerBtn" type="button" style="display:none;">View TX on explorer.vaqyron.com ↗</button>
+            </div>
+          </div>
+
+          <div class="card" id="addressHistoryCard">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Receiving Address History</div>
+                <div class="card-subtitle">Active mining payout address is preserved automatically when generating new receiving addresses</div>
+              </div>
+              <button class="btn btn-secondary btn-sm" id="refreshAddrHistBtn" type="button">Refresh</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Role / Label</th>
+                    <th>Address</th>
+                    <th>Received</th>
+                    <th>TXs</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="addressHistoryBody"><tr><td colspan="5">Unavailable</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Recent Transactions &amp; Mining Rewards</div>
+                <div class="card-subtitle">Latest wallet entries • Lifetime totals include all active-chain rewards</div>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Type</th>
+                    <th>Amount</th>
+                    <th>Confirmations</th>
+                    <th>Transaction ID</th>
+                    <th>Time (UTC)</th>
+                    <th>Details</th>
+                  </tr>
+                </thead>
+                <tbody id="walletHistory"><tr><td colspan="6">Unavailable</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== NETWORK VIEW ==================== -->
+        <section id="view-network" class="view">
+          <div class="grid-4">
+            <div class="card">
+              <div class="kpi-label">Current Block Height</div>
+              <div class="kpi-value" id="netHeightVal">Unavailable</div>
+              <div class="kpi-meta" id="netHeadersMeta">Headers: Unavailable</div>
+            </div>
+            <div class="card">
+              <div class="kpi-label">Network Difficulty</div>
+              <div class="kpi-value" id="netDiffVal">Unavailable</div>
+              <div class="kpi-meta">BIP94 TESTNET retargeting</div>
+            </div>
+            <div class="card">
+              <div class="kpi-label">Est. Network Hashrate</div>
+              <div class="kpi-value" id="netHashpsVal">Unavailable</div>
+              <div class="kpi-meta">Displays Unavailable if omitted</div>
+            </div>
+            <div class="card">
+              <div class="kpi-label">Connected Peers</div>
+              <div class="kpi-value" id="netPeersVal">Unavailable</div>
+              <div class="kpi-meta">Connected TESTNET peers</div>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <div class="card-title">Yespower Algorithm &amp; Consensus (Verified)</div>
+                  <div class="card-subtitle">Sourced from consensus_profiles.py (TESTNET_CONSENSUS)</div>
+                </div>
+                <span class="tag tag-teal">CPU-Friendly PoW</span>
+              </div>
+              <div class="kv-list">
+                <div class="kv-row"><span class="kv-k">Proof-of-Work Algorithm</span><span class="kv-v">Yespower 1.0 (N = 2048, r = 16)</span></div>
+                <div class="kv-row"><span class="kv-k">Personalization</span><span class="kv-v mono">VAQYRON:pow:yespower:v1</span></div>
+                <div class="kv-row"><span class="kv-k">Target Block Spacing</span><span class="kv-v">150 seconds (2.5 minutes)</span></div>
+                <div class="kv-row"><span class="kv-k">Target Timespan</span><span class="kv-v">86,400 seconds (BIP94 enforced, ASERT off)</span></div>
+                <div class="kv-row"><span class="kv-k">Initial Subsidy / Maturity</span><span class="kv-v">12 VQRN • 100-block coinbase maturity</span></div>
+                <div class="kv-row"><span class="kv-k">Maximum Supply</span><span class="kv-v">24,000,000 VQRN (halving @ 1,000,000)</span></div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <div class="card-title">Chain Identity &amp; Peer Policy</div>
+                  <div class="card-subtitle">Verified from network_profiles.py (TESTNET)</div>
+                </div>
+                <span class="tag tag-amber">MAINNET DISABLED</span>
+              </div>
+              <div class="kv-list">
+                <div class="kv-row"><span class="kv-k">Chain ID</span><span class="kv-v mono">vaqyron-testnet</span></div>
+                <div class="kv-row"><span class="kv-k">Genesis Hash</span><span class="kv-v mono" title="e4bccdb17adaa76a26e23f67f21062674d30f4476493dfb5f8cf297dc523ef97">e4bccdb1...dc523ef97</span></div>
+                <div class="kv-row"><span class="kv-k">Approved Peer</span><span class="kv-v mono">195.35.6.133:39733</span></div>
+                <div class="kv-row"><span class="kv-k">Loopback RPC</span><span class="kv-v mono">127.0.0.1:39732 (Attested)</span></div>
+                <div class="kv-row"><span class="kv-k">Initial Block Download</span><span class="kv-v" style="color:var(--green);">Complete (false)</span></div>
+                <div class="kv-row"><span class="kv-k">Block Explorer</span><span class="kv-v"><a class="ext-link" href="https://explorer.vaqyron.com" target="_blank" rel="noopener noreferrer">explorer.vaqyron.com ↗</a></span></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== SETTINGS & SUPPORT VIEW ==================== -->
+        <section id="view-settings" class="view">
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-header">
+                <div class="card-title">Application Preferences</div>
+              </div>
+              <div class="setting-row">
+                <div>
+                  <div class="setting-label">Appearance Theme</div>
+                  <div class="setting-desc">Follow Windows theme automatically or lock VAQYRON Dark / Light mode.</div>
+                </div>
+                <select id="themeSelect" aria-label="Appearance Theme">
+                  <option value="auto">Auto (Windows)</option>
+                  <option value="dark">Dark (VAQYRON Obsidian)</option>
+                  <option value="light">Light Theme</option>
+                </select>
+              </div>
+              <div class="setting-row">
+                <div>
+                  <div class="setting-label">Font Size</div>
+                  <div class="setting-desc">Adaptive typography scale persisted locally across launches.</div>
+                </div>
+                <select id="fontScaleSelect" aria-label="Font Size">
+                  <option value="auto">Auto (Default)</option>
+                  <option value="small">Small</option>
+                  <option value="medium">Medium</option>
+                  <option value="large">Large</option>
+                </select>
+              </div>
+              <div class="setting-row">
+                <div>
+                  <div class="setting-label">Launch at Windows startup</div>
+                  <div class="setting-desc">Per-user HKCU Run key (no administrator privileges).</div>
+                </div>
+                <label class="switch"><input type="checkbox" id="startupToggle" /><span class="slider"></span></label>
+              </div>
+              <div class="setting-row">
+                <div>
+                  <div class="setting-label">Minimize to System Tray on close</div>
+                  <div class="setting-desc">Keeps status accessible in the taskbar notification area.</div>
+                </div>
+                <label class="switch"><input type="checkbox" id="trayToggle" checked /><span class="slider"></span></label>
+              </div>
+              <div class="setting-row">
+                <div>
+                  <div class="setting-label">Stop mining on Windows logout</div>
+                  <div class="setting-desc">Gracefully pauses hashing when your Windows session logs off.</div>
+                </div>
+                <label class="switch"><input type="checkbox" id="logoutStopToggle" checked /><span class="slider"></span></label>
+              </div>
+              <div class="setting-row">
+                <div>
+                  <div class="setting-label">Desktop Notifications</div>
+                  <div class="setting-desc">Alerts for confirmed blocks, battery pause, or errors.</div>
+                </div>
+                <label class="switch"><input type="checkbox" id="notifToggle" checked /><span class="slider"></span></label>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div class="card-title">Official Links &amp; Release Info</div>
+                <span class="tag tag-teal">Verified Release</span>
+              </div>
+              <div class="kv-list">
+                <div class="kv-row"><span class="kv-k">Application Track</span><span class="kv-v">VAQYRON Windows x64 (TESTNET BETA)</span></div>
+                <div class="kv-row"><span class="kv-k">Installed Version</span><span class="kv-v" id="installedVersionVal">TESTNET BETA (M5D)</span></div>
+                <div class="kv-row"><span class="kv-k">Release Status</span><span class="kv-v" style="color:var(--amber);">PUBLIC MSI HOLD • MAINNET DISABLED</span></div>
+                <div class="kv-row"><span class="kv-k">Official Website</span><span class="kv-v"><a class="ext-link" href="https://vaqyron.com" target="_blank" rel="noopener noreferrer">https://vaqyron.com ↗</a></span></div>
+                <div class="kv-row"><span class="kv-k">Block Explorer</span><span class="kv-v"><a class="ext-link" href="https://explorer.vaqyron.com" target="_blank" rel="noopener noreferrer">https://explorer.vaqyron.com ↗</a></span></div>
+              </div>
+              <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;">
+                <button class="btn btn-secondary btn-sm" id="reopenOnboardingBtn">Open Welcome Guide</button>
+                <button class="btn btn-secondary btn-sm" id="checkUpdatesBtn">Check Release Status</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Sanitized Diagnostic Logs</div>
+                <div class="card-subtitle">Schema-validated JSONL events from %LOCALAPPDATA%\VAQYRON\miner\events.jsonl (no credentials or private keys)</div>
+              </div>
+              <button class="btn btn-secondary btn-sm" id="copyLogsBtn">Copy Sanitized Logs</button>
+            </div>
+            <div class="log-box" id="logViewer">Unavailable</div>
+          </div>
+
+          <div class="card">
+            <div class="card-header"><div class="card-title">User-Friendly Troubleshooting</div></div>
+            <details class="faq">
+              <summary>What are Immature Rewards and why can't I spend them yet?</summary>
+              <p>When you mine a new block on VAQYRON TESTNET, the 12 tVQRN block reward is locked for 100 subsequent blocks (coinbase maturity). Once 100 blocks pass, it moves automatically into your Available Balance. TESTNET coins are for testing only and have no guaranteed monetary value.</p>
+            </details>
+            <details class="faq">
+              <summary>Why is CPU thread selection locked to 1 thread?</summary>
+              <p>The verified native worker enforces exactly one CPU thread to ensure rock-solid stability across desktop and laptop hardware. Multi-thread mining and Eco/Balanced/Max profiles will unlock only after separate implementation and verification.</p>
+            </details>
+            <details class="faq">
+              <summary>Why does CPU Temperature show "Unavailable"?</summary>
+              <p>VAQYRON runs as a standard Windows user without installing kernel drivers. If Windows does not provide a safe unprivileged temperature reading, the dashboard displays Unavailable rather than guessing.</p>
+            </details>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- First-Launch Onboarding Modal -->
+  <div id="onboardingModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="onboardingTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <span id="onboardingTitle" class="modal-title">Welcome to VAQYRON TESTNET Miner</span>
+        <button class="icon-btn" data-close-modal="onboardingModal" aria-label="Close">✕</button>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:10px;font-size:13px;color:var(--text-secondary);">
+        <div class="step-box">
+          <span class="step-num">Step 1 • Automatic Secure Setup</span>
+          <strong style="color:var(--text-primary);">No command line required</strong>
+          <span>VAQYRON automatically configures your isolated TESTNET Core service, verifies your receiving wallet, and connects to the approved TESTNET peer.</span>
+        </div>
+        <div class="step-box">
+          <span class="step-num">Step 2 • TESTNET BETA Notice</span>
+          <strong style="color:var(--amber);">TESTNET rewards have no guaranteed monetary value</strong>
+          <span>This release mines VAQYRON TESTNET (tVQRN) only. MAINNET is disabled. Mined rewards mature after 100 blocks.</span>
+        </div>
+        <div class="step-box">
+          <span class="step-num">Step 3 • One-Click Mining &amp; Safety</span>
+          <strong style="color:var(--text-primary);">Standard-user security &amp; battery protection</strong>
+          <span>Use the top-right <strong>Start / Stop Mining</strong> button anytime. Battery Protection is enabled by default and enforced by the background service.</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;">
+          <a class="ext-link" href="https://vaqyron.com" target="_blank" rel="noopener noreferrer">vaqyron.com ↗</a>
+          <button class="btn btn-primary btn-sm" data-close-modal="onboardingModal">Get Started</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- QR Modal -->
+  <div id="qrModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="qrModalTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <span id="qrModalTitle" class="modal-title">TESTNET Receiving Address</span>
+        <button class="icon-btn" data-close-modal="qrModal" aria-label="Close">✕</button>
+      </div>
+      <div style="display:flex;flex-direction:column;align-items:center;gap:12px;">
+        <div id="qrCodeBox" style="background:#ffffff;padding:10px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;min-width:196px;min-height:196px;"></div>
+        <div id="modalAddress" class="mono" style="font-size:11.5px;color:var(--text-secondary);text-align:center;word-break:break-all;">
+          Unavailable
+        </div>
+        <button class="btn btn-primary btn-sm" id="copyModalAddrBtn" type="button">Copy Address</button>
+        <div class="tag tag-amber">TESTNET ONLY • LIVE SERVICE BROKER</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Backup Modal -->
+  <div id="backupModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="backupModalTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <span id="backupModalTitle" class="modal-title">Secure Wallet Backup &amp; Recovery</span>
+        <button class="icon-btn" data-close-modal="backupModal" aria-label="Close">✕</button>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:11px;font-size:13px;color:var(--text-secondary);">
+        <p>Your wallet keys stay inside the isolated <strong style="color:var(--text-primary);">VAQYRON-Testnet-Core</strong> service. The dashboard never reads raw private keys.</p>
+        <ol style="padding-left:18px;display:flex;flex-direction:column;gap:6px;">
+          <li>Click <strong style="color:var(--text-primary);">Create Verified Backup</strong> to trigger an atomic <code>backupwallet</code> snapshot via CoreOwner.</li>
+          <li>Core writes to its ACL-protected backup folder and verifies the SHA-256 digest.</li>
+          <li>Save the verified backup copy to an encrypted USB drive or offline storage.</li>
+        </ol>
+        <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:6px;">
+          <button class="btn btn-secondary btn-sm" data-close-modal="backupModal">Close</button>
+          <button class="btn btn-primary btn-sm" id="createBackupBtn">Create Verified Backup</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  
+<script>
+(function () {
+  const TOKEN = "__VAQYRON_SESSION_TOKEN__";
+  const HEADERS = { "X-VAQYRON-Token": TOKEN, "Content-Type": "application/json" };
+  const $ = (id) => document.getElementById(id);
+  const series = [];
+  let lastSnapshot = null;
+
+  const STATE_UI = {
+    starting: { cls: "tag tag-amber", dot: "dot-amber", label: "Starting", btn: "Starting...", btnCls: "btn btn-secondary", dis: true, desc: "Starting isolated VAQYRON-Testnet-Core..." },
+    synchronizing: { cls: "tag tag-teal", dot: "dot-teal", label: "Synchronizing", btn: "Syncing...", btnCls: "btn btn-secondary", dis: true, desc: "Synchronizing VAQYRON TESTNET blockchain..." },
+    ready: { cls: "tag tag-teal", dot: "dot-teal", label: "Ready", btn: "Start Mining", btnCls: "btn btn-primary", dis: false, desc: "Core synced and wallet verified. Ready to mine (1 verified thread)." },
+    mining: { cls: "tag tag-green", dot: "dot-green", label: "Mining", btn: "Stop Mining", btnCls: "btn btn-danger", dis: false, desc: "Actively hashing TESTNET blocks using 1 verified Yespower CPU worker." },
+    paused: { cls: "tag tag-amber", dot: "dot-amber", label: "Paused", btn: "Resume Mining", btnCls: "btn btn-primary", dis: false, desc: "Paused automatically by Battery Protection." },
+    stopping: { cls: "tag tag-amber", dot: "dot-amber", label: "Stopping", btn: "Stopping...", btnCls: "btn btn-secondary", dis: true, desc: "Stopping native Yespower worker cleanly..." },
+    offline: { cls: "tag tag-muted", dot: "dot-muted", label: "Offline", btn: "Service Offline", btnCls: "btn btn-primary", dis: true, desc: "GUI broker offline or Miner service stopped." },
+    error: { cls: "tag tag-red", dot: "dot-red", label: "Error", btn: "Retry Start", btnCls: "btn btn-primary", dis: false, desc: "Backend reported an error. Inspect sanitized logs in Settings & Support." },
+  };
+
+  function toast(msg) {
+    const el = $("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => el.classList.remove("show"), 2600);
+  }
+
+  function fmtNum(v, dec, unit) {
+    if (v === null || v === undefined || Number.isNaN(Number(v))) return "Unavailable";
+    return Number(v).toFixed(dec) + (unit ? " " + unit : "");
+  }
+
+  function fmtUptime(sec) {
+    if (sec === null || sec === undefined) return "--:--:--";
+    const s = Math.max(0, Math.floor(sec));
+    const h = String(Math.floor(s / 3600)).padStart(2, "0");
+    const m = String(Math.floor((s % 3600) / 60)).padStart(2, "0");
+    const r = String(s % 60).padStart(2, "0");
+    return `${h}:${m}:${r}`;
+  }
+
+  function table(id, entries, values) {
+    const body = $(id);
+    body.replaceChildren();
+    if (!entries?.length) {
+      const cell = body.insertRow().insertCell();
+      cell.colSpan = 6;
+      cell.textContent = Array.isArray(entries) ? "No entries" : "Unavailable";
+      return;
+    }
+    for (const item of entries) {
+      const row = body.insertRow();
+      for (const value of values(item)) {
+        const cell = row.insertCell();
+        if (value instanceof Node) cell.append(value);
+        else cell.textContent = value ?? "Unavailable";
+      }
+    }
+  }
+
+  const utc = t => Number.isSafeInteger(t) && t >= 0 && t < 8640000000000
+    ? new Date(t*1000).toISOString().slice(0,19).replace("T"," ") : "Unavailable";
+  const short = hash => hash.slice(0,10)+"..."+hash.slice(-8);
+  function renderHistory(w) {
+    const catLabel = {
+      send: "Sent",
+      receive: "Received",
+      generate: "Mined (Confirmed)",
+      immature: "Mined (Immature)",
+      orphan: "Orphaned",
+    };
+    table("walletHistory", w.recent_transactions, tx => {
+      const actions = document.createElement("span");
+      actions.style.display = "inline-flex";
+      actions.style.gap = "6px";
+      const inspect = document.createElement("button");
+      inspect.className = "btn btn-secondary btn-sm";
+      inspect.textContent = "Copy TXID";
+      inspect.onclick = () => { navigator.clipboard?.writeText(tx.txid); toast("TXID copied: " + short(tx.txid)); };
+      const exp = document.createElement("button");
+      exp.className = "btn btn-secondary btn-sm";
+      exp.textContent = "Explorer ↗";
+      exp.onclick = () => openExternalUrl(explorerTxUrl(tx.txid));
+      actions.append(inspect, exp);
+      const confText = tx.confirmations === 0
+        ? "Pending (0)"
+        : (tx.confirmations > 0 ? `Confirmed (${tx.confirmations})` : `Conflicted (${tx.confirmations})`);
+      return [catLabel[tx.category] || tx.category, fmtNum(tx.amount,8,"tVQRN"), confText, short(tx.txid), utc(tx.time), actions];
+    });
+    table("recentBlocks", w.recent_blocks, b => [b.height, short(b.blockhash), b.category,
+      fmtNum(b.amount,8,"tVQRN"), b.confirmations+" / 100", utc(b.time)]);
+    $("copyAddrBtn").disabled = !w.payout_address;
+    const owned = w.ownership_verified === true && !!w.payout_address;
+    $("ownershipBadge").textContent = owned ? "Ownership Verified" : "Ownership unavailable";
+    $("ownershipBadge").className = owned ? "tag tag-green" : "tag tag-muted";
+    $("walletState").textContent = owned ? "CoreOwner verified" : "Unavailable";
+  }
+
+  const serviceMessages = {
+    stopped: "Start the TESTNET services with one Windows approval. Mining may start on AC power.",
+    consent: "Waiting for Windows approval and service startup...",
+    waiting: "Starting TESTNET services. Waiting for the authenticated miner broker...",
+    cancelled: "Windows approval cancelled. Click Start Service to try again.",
+    failed: "Service startup failed. Check the TESTNET service logs before retrying.",
+    timeout: "Service startup timed out. Check the TESTNET service logs.",
+    broker_timeout: "Startup timed out. Waiting for the authenticated broker.",
+    broker_offline: "Miner service is running. Waiting for the authenticated broker.",
+    denied: "Only the provisioned operator can start the TESTNET services.",
+    invalid: "Service or helper verification failed. Check the installed TESTNET package.",
+    unavailable: "Cannot verify the TESTNET installation or operator.",
+    busy: "Service state is changing. Please wait."
+  };
+  function applyOffline(recovery, ownerWallet) {
+    renderSnapshot({mining:{runtime_state:"offline"}, wallet:ownerWallet});
+    lastSnapshot = null;
+    const cfg = STATE_UI.offline;
+    $("liveConnBadge").className = "tag tag-red";
+    $("liveConnBadge").textContent = ownerWallet ? "Miner offline / CoreOwner available" : "Broker Offline";
+    $("heroStateTag").className = cfg.cls;
+    $("heroStateTag").innerHTML = `<span class="dot-sm ${cfg.dot}"></span>${cfg.label}`;
+    $("heroStateDesc").textContent = cfg.desc;
+    $("heroHashrate").textContent = "--";
+    const btn = $("primaryMiningBtn");
+    const canStart = ["stopped","cancelled","failed","timeout"].includes(recovery);
+    btn.textContent = canStart ? "Start Service" :
+      (["consent","waiting"].includes(recovery) ? "Starting..." : cfg.btn);
+    btn.className = cfg.btnCls;
+    btn.disabled = !canStart;
+    $("heroStateDesc").textContent = serviceMessages[recovery] || cfg.desc;
+  }
+
+  function renderSnapshot(data) {
+    lastSnapshot = data;
+    const m = data.mining || {};
+    const w = data.wallet || {};
+    if (consecutiveFailures === 0 && m.runtime_state !== "offline" && Array.isArray(w.recent_transactions)) {
+      lastSnapshotTxSeq = ++txStatusSeq;
+    }
+    renderHistory(w);
+    renderSendStatus();
+    const n = data.network || {};
+    const h = data.host || {};
+    const st = m.runtime_state || "offline";
+    const active = st === "mining" && m.worker_count === 1 && m.core_ready === true &&
+      m.wallet_ready === true && m.synchronized === true && !m.error &&
+      data.consistency?.consistent === true && Number.isFinite(m.hashrate) && m.hashrate > 0;
+    const cfg = st === "mining" && !active
+      ? {...STATE_UI.mining, cls:"tag tag-amber", dot:"dot-amber", label:"Checking worker",
+         desc:"Waiting for fresh worker and chain evidence."}
+      : STATE_UI[st] || STATE_UI.offline;
+
+    const complete = w.ownership_verified === true && !!w.payout_address;
+    $("liveConnBadge").className = complete ? "tag tag-green" : "tag tag-amber";
+    $("liveConnBadge").textContent = complete ? "Broker Connected" : "Miner responding / wallet unavailable";
+    $("heroStateTag").className = cfg.cls;
+    $("heroStateTag").innerHTML = `<span class="dot-sm ${cfg.dot}"></span>${cfg.label}`;
+    let stateDesc = m.error ? m.error : cfg.desc;
+    if (!m.error && (st === "synchronizing" || st === "starting") && m.readiness_detail) {
+      const waitSuffix = typeof m.readiness_wait_seconds === "number" ? ` (${Math.floor(m.readiness_wait_seconds)}s)` : "";
+      stateDesc = `${m.readiness_detail}${waitSuffix}`;
+    }
+    $("heroStateDesc").textContent = stateDesc;
+    $("heroHashrate").textContent =  !active ? "--" : Number(m.hashrate).toFixed(1);
+    $("heroUptime").textContent = fmtUptime(m.uptime_seconds);
+    $("miningAttemptsVal").textContent = m.attempts !== undefined ? Number(m.attempts).toLocaleString() : "--";
+
+    const btn = $("primaryMiningBtn");
+    btn.textContent = cfg.btn; btn.className = cfg.btnCls; btn.disabled = cfg.dis;
+
+    document.querySelectorAll("[data-bind='avail-bal']").forEach(el => {
+      el.textContent = fmtNum(w.available_balance, 4, "tVQRN");
+    });
+    document.querySelectorAll("[data-bind='imm-bal']").forEach(el => {
+      el.textContent = fmtNum(w.immature_balance, 4, "tVQRN");
+    });
+    $("ovBlocksVal").textContent = w.lifetime_mined_blocks ?? "--";
+    $("ovBlocksMeta").textContent = `${m.confirmed_blocks ?? "--"} confirmed this session • ${m.rejected_blocks ?? "--"} rejected • ${m.stale_blocks ?? "--"} stale`;
+    $("ovRewardsVal").textContent = fmtNum(w.lifetime_mining_rewards, 4, "tVQRN");
+
+    $("ovCoreCell").textContent = $("sidebarCoreState").textContent = m.core_ready ? "Ready" : "Unavailable";
+    $("ovMinerCell").textContent = $("sidebarMinerState").textContent = cfg.label;
+    const vp = n.verification_progress;
+    const pct = vp !== null && vp !== undefined ? Math.min(100, vp * 100) : null;
+    $("syncPctText").textContent = pct !== null ? pct.toFixed(1) + "%" : "Unavailable";
+    $("sidebarSyncState").textContent = $("syncPctText").textContent;
+    $("syncProgressFill").style.width = (pct !== null ? pct : 0) + "%";
+    $("syncDetailText").textContent = n.blocks !== null && n.blocks !== undefined
+      ? `Block #${Number(n.blocks).toLocaleString()} • ${n.initial_block_download === false ? "Synced" : "Syncing"}`
+      : "Sync status unavailable";
+
+    $("payoutAddress").textContent = w.payout_address || "Unavailable";
+    $("netHeightVal").textContent = n.blocks !== null && n.blocks !== undefined ? Number(n.blocks).toLocaleString() : "Unavailable";
+    $("netHeadersMeta").textContent = n.headers !== null && n.headers !== undefined ? `Headers: ${Number(n.headers).toLocaleString()}` : "Headers: Unavailable";
+    $("netDiffVal").textContent = formatDifficulty(n.difficulty);
+    $("netHashpsVal").textContent = n.network_hashps !== null && n.network_hashps !== undefined ? Number(n.network_hashps).toFixed(1) + " H/s" : "Unavailable";
+    $("netPeersVal").textContent = n.connected_peers !== null && n.connected_peers !== undefined ? String(n.connected_peers) : "Unavailable";
+
+    const fmtPct = v => (typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= 100) ? v.toFixed(1) + "%" : "Unavailable";
+    const fmtMem = v => (typeof v === "number" && Number.isFinite(v) && v >= 0)
+      ? (v >= 1024 ? (v / 1024).toFixed(2) + " GB" : v.toFixed(1) + " MB")
+      : "Unavailable";
+    $("cpuUsageVal").textContent = fmtPct(h.host_cpu_percent);
+    $("minerCpuVal").textContent = fmtPct(h.miner_cpu_percent);
+    $("coreCpuVal").textContent = fmtPct(h.core_cpu_percent);
+    $("guiCpuVal").textContent = fmtPct(h.gui_cpu_percent);
+    if (typeof h.logical_cpu_count === "number" && h.logical_cpu_count > 0) {
+      $("cpuLogicalMeta").textContent = `Normalized across ${h.logical_cpu_count} logical processors`;
+    }
+    const totalVaqMem = (typeof h.total_vaqyron_memory_mb === "number" && Number.isFinite(h.total_vaqyron_memory_mb))
+      ? h.total_vaqyron_memory_mb
+      : ((typeof h.miner_memory_mb === "number" && typeof h.core_memory_mb === "number" && typeof h.gui_memory_mb === "number")
+          ? (h.miner_memory_mb + h.core_memory_mb + h.gui_memory_mb)
+          : null);
+    $("memUsageVal").textContent = fmtMem(totalVaqMem);
+    $("minerMemVal").textContent = fmtMem(h.miner_memory_mb);
+    $("coreMemVal").textContent = fmtMem(h.core_memory_mb);
+    $("guiMemVal").textContent = fmtMem(h.gui_memory_mb);
+
+    const onBat = h.on_battery ?? h.os_on_battery;
+    $("powerChipText").textContent = onBat === true ? `Battery (${h.battery_percent ?? "?"}%)` : (onBat === false ? "AC Power" : "Power: Unavailable");
+    $("powerStateBadge").textContent = onBat === true ? "On Battery" : (onBat === false ? "AC Connected" : "Unavailable");
+    $("batteryChargeVal").textContent = h.battery_percent !== null && h.battery_percent !== undefined ? `${h.battery_percent}%` : "Unavailable";
+    if (typeof h.pause_on_battery === "boolean") $("batteryProtectToggle").checked = h.pause_on_battery;
+    if (typeof h.stop_on_logout === "boolean") $("logoutStopToggle").checked = h.stop_on_logout;
+
+    if (active) {
+      series.push(m.hashrate);
+      if (series.length > 24) series.shift();
+      drawChart();
+    }
+  }
+
+  function drawChart() {
+    const canvas = $("hashrateChart");
+    if (!canvas) return;
+    const rect = canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = Math.floor(rect.width * dpr);
+    canvas.height = Math.floor(rect.height * dpr);
+    const ctx = canvas.getContext("2d");
+    ctx.scale(dpr, dpr);
+    ctx.clearRect(0, 0, rect.width, rect.height);
+    if (series.length < 2) {
+      ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue("--text-muted").trim();
+      ctx.font = "12px Segoe UI, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("Waiting for live native worker hashrate samples...", rect.width / 2, rect.height / 2);
+      return;
+    }
+    const pad = { top: 12, right: 14, bottom: 24, left: 52 };
+    const plotW = rect.width - pad.left - pad.right;
+    const plotH = rect.height - pad.top - pad.bottom;
+    const maxVal = Math.max(100, Math.ceil(Math.max(...series) / 50) * 50);
+    const accent = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim();
+    ctx.beginPath();
+    series.forEach((v, i) => {
+      const x = pad.left + (plotW * i) / (series.length - 1);
+      const y = pad.top + plotH - (v / maxVal) * plotH;
+      i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    });
+    ctx.strokeStyle = accent; ctx.lineWidth = 2.2; ctx.stroke();
+  }
+
+  function formatDifficulty(val) {
+    if (val === null || val === undefined || !Number.isFinite(Number(val))) return "Unavailable";
+    const num = Number(val);
+    if (num === 0) return "0";
+    if (num >= 1000) return num.toLocaleString(undefined, { maximumFractionDigits: 4 });
+    if (num >= 1) return num.toFixed(6);
+    if (num >= 0.0001) return num.toFixed(8);
+    return num.toExponential(6);
+  }
+
+  function explorerTxUrl(txid) {
+    return `https://explorer.vaqyron.com/#path=${encodeURIComponent("/api/tx/" + String(txid || "").trim())}`;
+  }
+
+  function explorerAddressUrl(addr) {
+    return `https://explorer.vaqyron.com/#path=${encodeURIComponent("/api/address/" + String(addr || "").trim())}`;
+  }
+
+  async function openExternalUrl(url) {
+    try {
+      const r = await postJson("/api/open-external", { url });
+      if (r.ok) return;
+    } catch {}
+    window.open(url, "_blank", "noopener,noreferrer");
+  }
+
+  const POLL_BASE_MS = 2500;
+  const POLL_MAX_BACKOFF_MS = 5000;
+  const STALE_MAX_AGE_MS = 12000;
+  const HARD_FAILURE_RECOVERIES = new Set(["stopped", "failed", "denied", "invalid", "consent", "cancelled"]);
+  let polling = false;
+  let pollTimer = null;
+  let lastGoodAt = 0;
+  let consecutiveFailures = 0;
+  let commandInFlight = false;
+  let logTick = 0;
+
+  function isTransientFailure(body) {
+    if (!lastSnapshot || !lastGoodAt) return false;
+    if ((performance.now() - lastGoodAt) > STALE_MAX_AGE_MS) return false;
+    const rec = body && body.recovery;
+    if (rec && HARD_FAILURE_RECOVERIES.has(rec)) return false;
+    const diags = Array.isArray(body?.diagnostics) ? body.diagnostics : [];
+    if (diags.some(d => d && (d.category === "unauthorized" || d.category === "replay_rejected"))) {
+      return false;
+    }
+    return true;
+  }
+
+  function applyStale(body) {
+    const ageSec = Math.max(1, Math.round((performance.now() - lastGoodAt) / 1000));
+    $("liveConnBadge").className = "tag tag-amber";
+    $("liveConnBadge").textContent = `Stale (${ageSec}s) — reconnecting`;
+    if (Array.isArray(body?.diagnostics) && body.diagnostics.length) {
+      $("liveConnBadge").title = body.diagnostics.map(d =>
+        d.stage + ": " + d.category + " (" + d.elapsed_ms + " ms, " + d.remaining_ms + " ms left)").join(" / ");
+    }
+  }
+
+  function scheduleNextPoll(delayMs) {
+    if (pollTimer) clearTimeout(pollTimer);
+    pollTimer = setTimeout(() => { poll(); }, delayMs);
+  }
+
+  async function poll() {
+    if (polling) return;
+    polling = true;
+    const started = performance.now();
+    const abort = new AbortController();
+    const timer = setTimeout(() => abort.abort(), 3500);
+    try {
+      const res = await fetch("/api/snapshot", {headers:HEADERS, signal:abort.signal, cache:"no-store"});
+      const body = await res.json();
+      const elapsed = performance.now() - started;
+      $("liveConnBadge").title = (body.diagnostics || []).map(d =>
+        d.stage + ": " + d.category + " (" + d.elapsed_ms + " ms, " + d.remaining_ms + " ms left)").join(" / ");
+      if (elapsed >= 0 && elapsed < 3500 && res.ok && body.ok === true && body.data?.mining) {
+        consecutiveFailures = 0;
+        lastGoodAt = performance.now();
+        renderSnapshot(body.data);
+        const tick = ++logTick;
+        if (tick === 1 || tick % 5 === 0) { pollLogs(); }
+        const walletActive = document.querySelector(".view.active")?.id === "view-wallet";
+        if (tick === 1 || (walletActive ? tick % 5 === 0 : tick % 10 === 0)) { pollAddressHistory(); }
+      } else {
+        consecutiveFailures += 1;
+        if (consecutiveFailures === 1 && isTransientFailure(body)) {
+          applyStale(body);
+        } else {
+          applyOffline(body?.recovery, body?.owner_wallet);
+        }
+      }
+    } catch {
+      consecutiveFailures += 1;
+      if (consecutiveFailures === 1 && isTransientFailure(null)) {
+        applyStale(null);
+      } else {
+        applyOffline();
+      }
+    } finally {
+      clearTimeout(timer);
+      polling = false;
+      const nextDelay = consecutiveFailures === 0
+        ? POLL_BASE_MS
+        : Math.min(POLL_MAX_BACKOFF_MS, POLL_BASE_MS + consecutiveFailures * 1000);
+      scheduleNextPoll(nextDelay);
+    }
+  }
+
+  async function pollLogs() {
+    if (!lastSnapshot) return;
+    try {
+      const res = await fetch("/api/events", { headers: HEADERS });
+      const body = await res.json();
+      if (res.ok && body.ok && Array.isArray(body.data?.events)) {
+        const lines = body.data.events.map(e => `[${e.timestamp || "--"}] ${e.event || e.kind || "event"}: ${e.message || e.detail || ""}`);
+        $("logViewer").textContent = lines.length ? lines.join("\n") : "No recent diagnostic events.";
+      }
+    } catch {}
+  }
+
+  async function postJson(url, payload) {
+    const res = await fetch(url, { method: "POST", headers: HEADERS, body: JSON.stringify(payload || {}) });
+    return res.json();
+  }
+
+  $("primaryMiningBtn").addEventListener("click", async () => {
+    if (commandInFlight) return;
+    if (!lastSnapshot) {
+      if ($("primaryMiningBtn").disabled) return;
+      commandInFlight = true;
+      applyOffline("consent");
+      try {
+        const result = await postJson("/api/service/start");
+        if (!lastSnapshot) applyOffline(result.recovery);
+      } catch { if (!lastSnapshot) applyOffline("failed"); }
+      finally { commandInFlight = false; }
+      poll();
+      return;
+    }
+    const st = lastSnapshot?.mining?.runtime_state;
+    const isStopping = st === "mining";
+    const url = isStopping ? "/api/miner/stop" : "/api/miner/start";
+    commandInFlight = true;
+    $("primaryMiningBtn").disabled = true;
+    $("primaryMiningBtn").textContent = isStopping ? "Stopping..." : "Starting...";
+    try {
+      const r = await postJson(url);
+      if (r.ok && r.data?.accepted) {
+        toast(isStopping ? "Stop command accepted — verifying..." : "Start command accepted — verifying...");
+      } else {
+        toast("Action rejected: " + (r.error || "unavailable"));
+      }
+    } catch {
+      toast("Broker unreachable — retrying connection");
+    } finally {
+      commandInFlight = false;
+      await poll();
+    }
+  });
+
+  async function syncPolicy() {
+    await postJson("/api/power-policy", {
+      pause_on_battery: $("batteryProtectToggle").checked,
+      stop_on_logout: $("logoutStopToggle").checked,
+    });
+    toast("Power policy updated");
+    poll();
+  }
+  $("batteryProtectToggle").addEventListener("change", syncPolicy);
+  $("logoutStopToggle").addEventListener("change", syncPolicy);
+
+  $("createBackupBtn").addEventListener("click", async () => {
+    const r = await postJson("/api/wallet/backup");
+    $("backupModal").classList.remove("open");
+    if (r.ok && r.data?.verified) {
+      $("backupReceipt").textContent = new Date().toISOString();
+      $("backupReceipt").title = r.data.backup_id+" SHA256 "+r.data.sha256;
+    }
+    toast(r.ok && r.data?.verified ? `Backup verified: ${r.data.backup_id}` : "Backup unavailable");
+  });
+
+  async function launchNativeCustody(action, label) {
+    try {
+      const r = await postJson("/api/wallet/custody/launch", { action });
+      if (r.ok && r.launched) {
+        toast(`Opened native Windows security dialog: ${label}`);
+      } else {
+        toast("Custody dialog unavailable: " + (r.error || "failed"));
+      }
+    } catch {
+      toast("Native custody dialog could not be launched");
+    }
+  }
+  $("exportPrivKeyBtn")?.addEventListener("click", () => launchNativeCustody("export_private_key", "Export Individual Private Key"));
+  $("exportDescriptorsBtn")?.addEventListener("click", () => launchNativeCustody("export_descriptors", "Export Recovery Descriptors"));
+  $("importCustodyBtn")?.addEventListener("click", () => launchNativeCustody("import", "Import Key / Descriptors"));
+  $("encryptedBackupBtn")?.addEventListener("click", () => launchNativeCustody("encrypted_backup", "Encrypted Wallet Backup"));
+  $("encryptedRestoreBtn")?.addEventListener("click", () => launchNativeCustody("encrypted_restore", "Restore Encrypted Backup"));
+
+  let sendMaxSelected = false;
+  let lastBroadcastTxUrl = null;
+  let lastBroadcastSend = null;
+  let lastKnownTxState = null;
+  let txStatusSeq = 0;
+  let lastSnapshotTxSeq = 0;
+  let lastAuthoritativeTxSeq = 0;
+  let lastAuthoritativeReconciledKey = null;
+
+  function renderSendStatus() {
+    const s = lastBroadcastSend;
+    if (!s || s.state !== "sent" || !s.txid) return;
+    lastBroadcastTxUrl = s.explorer_url || explorerTxUrl(s.txid);
+
+    let status = s.status || "pending";
+    let confs = typeof s.confirmations === "number" ? s.confirmations : 0;
+    let height = typeof s.blockheight === "number" ? s.blockheight : null;
+    const isFreshAuth = s.authoritative === true && s.status_stale !== true;
+    const authPrecedesSnapshot = isFreshAuth && lastAuthoritativeTxSeq >= lastSnapshotTxSeq;
+    let isStale = s.status_stale === true || consecutiveFailures > 0;
+
+    if (authPrecedesSnapshot) {
+      // Authoritative gettransaction result is at least as new as the latest snapshot:
+      // never allow an older recent_transactions snapshot to override a reorg or conflict.
+      lastKnownTxState = { txid: s.txid, status, confs, height };
+    } else if (lastKnownTxState && lastKnownTxState.txid === s.txid && lastKnownTxState.status === "confirmed" && status === "pending") {
+      status = lastKnownTxState.status;
+      confs = lastKnownTxState.confs;
+      height = lastKnownTxState.height;
+    }
+
+    if (!authPrecedesSnapshot && consecutiveFailures === 0 && lastSnapshotTxSeq > lastAuthoritativeTxSeq && Array.isArray(lastSnapshot?.wallet?.recent_transactions)) {
+      const match = lastSnapshot.wallet.recent_transactions.find(t => t && t.txid === s.txid);
+      if (match && typeof match.confirmations === "number") {
+        if (match.confirmations > 0 && (status !== "confirmed" || match.confirmations >= confs)) {
+          status = "confirmed";
+          confs = match.confirmations;
+          if (typeof match.blockheight === "number") height = match.blockheight;
+          lastKnownTxState = { txid: s.txid, status, confs, height };
+          isStale = false;
+        } else if (match.confirmations < 0) {
+          status = "conflicted";
+          confs = match.confirmations;
+          lastKnownTxState = { txid: s.txid, status, confs, height: null };
+          isStale = false;
+        }
+      }
+    }
+
+    const staleSuffix = isStale ? " (status stale)" : "";
+    let prefix;
+    if (status === "confirmed") {
+      const blk = height !== null ? `, Block #${Number(height).toLocaleString()}` : "";
+      prefix = `Confirmed (${confs} conf${blk})${staleSuffix}`;
+    } else if (status === "conflicted") {
+      prefix = `Conflicted (${confs})${staleSuffix}`;
+    } else {
+      prefix = `Broadcast (Pending)${staleSuffix}`;
+    }
+    $("sendStatusText").textContent = `${prefix}: ${s.txid} • Sent ${Number(s.amount_vqrn).toFixed(8)} tVQRN (Fee ${Number(s.fee_vqrn).toFixed(8)} tVQRN, Total Debit ${Number(s.total_debit_vqrn).toFixed(8)} tVQRN)`;
+    $("openLastTxExplorerBtn").style.display = "inline-flex";
+  }
+
+  $("sendMaxBtn")?.addEventListener("click", () => {
+    sendMaxSelected = !sendMaxSelected;
+    $("sendMaxBtn").textContent = sendMaxSelected ? "Max ✓" : "Max";
+    $("sendAmountInput").disabled = sendMaxSelected;
+    if (sendMaxSelected) {
+      const avail = lastSnapshot?.wallet?.available_balance;
+      $("sendAmountInput").value = avail !== null && avail !== undefined ? Number(avail).toFixed(8) : "MAX";
+    } else {
+      $("sendAmountInput").value = "";
+    }
+  });
+  $("sendAmountInput")?.addEventListener("input", () => { sendMaxSelected = false; $("sendMaxBtn").textContent = "Max"; });
+  $("openLastTxExplorerBtn")?.addEventListener("click", () => { if (lastBroadcastTxUrl) openExternalUrl(lastBroadcastTxUrl); });
+
+  async function pollSendStatus() {
+    try {
+      const res = await fetch("/api/wallet/send-status", { headers: HEADERS });
+      const body = await res.json();
+      const s = body?.data;
+      if (!s || s.state === "idle") return;
+      if (s.state === "in_progress") {
+        lastBroadcastSend = null;
+        $("sendStatusText").textContent = s.message || "Waiting for native confirmation and reauthentication...";
+        $("openLastTxExplorerBtn").style.display = "none";
+      } else if (s.state === "sent" && s.txid) {
+        if (!lastBroadcastSend || lastBroadcastSend.txid !== s.txid) {
+          lastKnownTxState = null;
+          lastAuthoritativeTxSeq = 0;
+          lastAuthoritativeReconciledKey = null;
+        }
+        if (s.authoritative === true && s.status_stale !== true) {
+          const authKey = typeof s.reconciled_seq === "number"
+            ? ("seq:" + s.reconciled_seq)
+            : ("val:" + (s.status || "") + ":" + s.confirmations + ":" + (s.blockheight ?? ""));
+          if (authKey !== lastAuthoritativeReconciledKey) {
+            lastAuthoritativeReconciledKey = authKey;
+            lastAuthoritativeTxSeq = ++txStatusSeq;
+          }
+        }
+        lastBroadcastSend = s;
+        renderSendStatus();
+      } else if (s.state === "cancelled") {
+        lastBroadcastSend = null;
+        $("sendStatusText").textContent = s.message || "Transaction cancelled.";
+        $("openLastTxExplorerBtn").style.display = "none";
+      } else if (s.state === "error") {
+        lastBroadcastSend = null;
+        $("sendStatusText").textContent = "Send failed: " + (s.error || "Unknown error");
+        $("openLastTxExplorerBtn").style.display = "none";
+      }
+    } catch {}
+  }
+
+  $("sendVqrnBtn")?.addEventListener("click", async () => {
+    const recipient = ($("sendRecipientInput").value || "").trim();
+    const amount = ($("sendAmountInput").value || "").trim();
+    if (!recipient) {
+      $("sendStatusText").textContent = "Enter a valid VAQYRON TESTNET recipient address (tvqrn1...).";
+      toast("Recipient address required");
+      return;
+    }
+    if (!sendMaxSelected && !amount) {
+      $("sendStatusText").textContent = "Enter an amount in tVQRN or select Max.";
+      toast("Send amount required");
+      return;
+    }
+    try {
+      const r = await postJson("/api/wallet/custody/launch", {
+        action: "send_vqrn",
+        recipient_address: recipient,
+        amount_vqrn: sendMaxSelected ? null : amount,
+        send_max: sendMaxSelected,
+      });
+      if (r.ok && r.launched) {
+        $("sendStatusText").textContent = "Opened native confirmation & reauthentication dialog...";
+        toast("Opened native Send VQRN confirmation");
+      } else {
+        $("sendStatusText").textContent = "Send unavailable: " + (r.error || "failed");
+      }
+    } catch {
+      $("sendStatusText").textContent = "Unable to launch native Send VQRN dialog.";
+    }
+  });
+  setInterval(pollSendStatus, 3000);
+
+  document.querySelectorAll(".nav-item").forEach(btn => btn.addEventListener("click", () => {
+    document.querySelectorAll(".nav-item").forEach(b => b.classList.toggle("active", b === btn));
+    document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+    $("view-" + btn.dataset.view).classList.add("active");
+    $("pageTitle").textContent = btn.textContent.trim();
+  }));
+  const THEME_STORAGE_KEY = "vaqyron.ui.theme";
+  const FONT_SCALE_STORAGE_KEY = "vaqyron.ui.fontScale";
+  const VALID_THEMES = new Set(["auto", "dark", "light"]);
+  const VALID_FONT_SCALES = new Set(["auto", "small", "medium", "large"]);
+  const systemLightQuery = window.matchMedia ? window.matchMedia("(prefers-color-scheme: light)") : null;
+
+  function resolveTheme(pref) {
+    if (pref === "light" || pref === "dark") return pref;
+    return systemLightQuery && systemLightQuery.matches ? "light" : "dark";
+  }
+
+  function applyThemePreference(pref, persist) {
+    const clean = VALID_THEMES.has(pref) ? pref : "auto";
+    const resolved = resolveTheme(clean);
+    document.documentElement.setAttribute("data-theme", resolved);
+    document.documentElement.setAttribute("data-theme-pref", clean);
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) metaTheme.setAttribute("content", resolved === "light" ? "#f4f6f1" : "#090d12");
+    if ($("themeSelect")) $("themeSelect").value = clean;
+    if ($("themeToggleBtn")) $("themeToggleBtn").setAttribute("aria-pressed", String(resolved === "light"));
+    if (persist) {
+      try { localStorage.setItem(THEME_STORAGE_KEY, clean); } catch {}
+    }
+    if (typeof drawChart === "function") { try { drawChart(); } catch {} }
+  }
+
+  function applyFontScalePreference(pref, persist) {
+    const clean = VALID_FONT_SCALES.has(pref) ? pref : "auto";
+    document.documentElement.setAttribute("data-font-scale", clean);
+    if ($("fontScaleSelect")) $("fontScaleSelect").value = clean;
+    if (persist) {
+      try { localStorage.setItem(FONT_SCALE_STORAGE_KEY, clean); } catch {}
+    }
+    if (typeof drawChart === "function") { try { drawChart(); } catch {} }
+  }
+
+  (function initUiPreferences() {
+    let savedTheme = "auto";
+    let savedFont = "auto";
+    try {
+      savedTheme = localStorage.getItem(THEME_STORAGE_KEY) || "auto";
+      savedFont = localStorage.getItem(FONT_SCALE_STORAGE_KEY) || "auto";
+    } catch {}
+    applyThemePreference(savedTheme, false);
+    applyFontScalePreference(savedFont, false);
+    if (systemLightQuery && typeof systemLightQuery.addEventListener === "function") {
+      systemLightQuery.addEventListener("change", () => {
+        if ((document.documentElement.getAttribute("data-theme-pref") || "auto") === "auto") {
+          applyThemePreference("auto", false);
+        }
+      });
+    }
+  })();
+
+  $("themeToggleBtn").addEventListener("click", () => {
+    const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    applyThemePreference(next, true);
+  });
+  $("themeSelect").addEventListener("change", e => applyThemePreference(e.target.value, true));
+  $("fontScaleSelect").addEventListener("change", e => applyFontScalePreference(e.target.value, true));
+  $("copyAddrBtn").addEventListener("click", () => copyAddressToClipboard($("payoutAddress").textContent));
+  $("openExplorerAddrBtn").addEventListener("click", () => {
+    const addr = ($("payoutAddress").textContent || "").trim();
+    const target = addr && addr !== "Unavailable" ? explorerAddressUrl(addr) : "https://explorer.vaqyron.com";
+    openExternalUrl(target);
+  });
+  $("copyLogsBtn").addEventListener("click", () => { navigator.clipboard?.writeText($("logViewer").textContent); toast("Sanitized logs copied"); });
+  $("checkUpdatesBtn").addEventListener("click", () => openExternalUrl("https://vaqyron.com"));
+  document.querySelectorAll("a.ext-link").forEach(a => a.addEventListener("click", e => {
+    e.preventDefault();
+    openExternalUrl(a.href);
+  }));
+  // Compact ISO/IEC 18004 QR Code (Byte mode, ECC Level L, Versions 1-6) for offline bech32 addresses
+  function renderQrSvg(text) {
+    if (!text || text === "Unavailable") return '<span style="color:#666;font-size:12px;">No address</span>';
+    const bytes = Array.from(new TextEncoder().encode(text));
+    const caps = [0, 17, 32, 53, 78, 106, 134];
+    const ecCounts = [0, 7, 10, 15, 20, 26, 18];
+    const blocks = [0, 1, 1, 1, 1, 1, 2];
+    const alignPos = [[], [], [6, 18], [6, 22], [6, 26], [6, 30], [6, 34]];
+    let ver = 1;
+    while (ver < caps.length && bytes.length > caps[ver]) ver++;
+    if (ver >= caps.length) return '<span style="color:#666;font-size:12px;">Address too long</span>';
+    const size = 17 + ver * 4;
+    const totalDataCW = (ver === 6 ? 136 : caps[ver] + 2);
+    const bits = [];
+    const pushBits = (val, len) => { for (let i = len - 1; i >= 0; i--) bits.push((val >> i) & 1); };
+    pushBits(0x4, 4); pushBits(bytes.length, 8);
+    bytes.forEach(b => pushBits(b, 8));
+    pushBits(0, Math.min(4, totalDataCW * 8 - bits.length));
+    while (bits.length % 8) bits.push(0);
+    const dataCW = [];
+    for (let i = 0; i < bits.length; i += 8) {
+      let b = 0; for (let j = 0; j < 8; j++) b = (b << 1) | bits[i + j]; dataCW.push(b);
+    }
+    const padBytes = [0xEC, 0x11]; let pi = 0;
+    while (dataCW.length < totalDataCW) dataCW.push(padBytes[pi++ & 1]);
+    const gfExp = new Uint8Array(512), gfLog = new Uint8Array(256);
+    for (let i = 0, x = 1; i < 255; i++) { gfExp[i] = x; gfLog[x] = i; x = (x << 1) ^ (x & 128 ? 0x11D : 0); }
+    for (let i = 255; i < 512; i++) gfExp[i] = gfExp[i - 255];
+    const gfMul = (a, b) => (a && b) ? gfExp[gfLog[a] + gfLog[b]] : 0;
+    const rsPoly = (deg) => {
+      let p = [1];
+      for (let i = 0; i < deg; i++) {
+        const next = new Array(p.length + 1).fill(0);
+        for (let j = 0; j < p.length; j++) { next[j] ^= p[j]; next[j + 1] ^= gfMul(p[j], gfExp[i]); }
+        p = next;
+      }
+      return p;
+    };
+    const rsEncode = (msg, ecLen) => {
+      const gen = rsPoly(ecLen);
+      const res = msg.concat(new Array(ecLen).fill(0));
+      for (let i = 0; i < msg.length; i++) {
+        const coef = res[i];
+        if (coef) for (let j = 0; j < gen.length; j++) res[i + j] ^= gfMul(gen[j], coef);
+      }
+      return res.slice(msg.length);
+    };
+    const numBlocks = blocks[ver], ecLen = ecCounts[ver], blkSize = totalDataCW / numBlocks;
+    const dBlks = [], eBlks = [];
+    for (let b = 0; b < numBlocks; b++) {
+      const slice = dataCW.slice(b * blkSize, (b + 1) * blkSize);
+      dBlks.push(slice); eBlks.push(rsEncode(slice, ecLen));
+    }
+    const allCW = [];
+    for (let i = 0; i < blkSize; i++) for (let b = 0; b < numBlocks; b++) allCW.push(dBlks[b][i]);
+    for (let i = 0; i < ecLen; i++) for (let b = 0; b < numBlocks; b++) allCW.push(eBlks[b][i]);
+    const grid = Array.from({ length: size }, () => new Int8Array(size));
+    const used = Array.from({ length: size }, () => new Uint8Array(size));
+    const setMod = (r, c, v) => { if (r >= 0 && c >= 0 && r < size && c < size) { grid[r][c] = v ? 1 : 0; used[r][c] = 1; } };
+    const finder = (r0, c0) => {
+      for (let r = -1; r <= 7; r++) for (let c = -1; c <= 7; c++) {
+        const dark = (r >= 0 && r <= 6 && c >= 0 && c <= 6) && (r === 0 || r === 6 || c === 0 || c === 6 || (r >= 2 && r <= 4 && c >= 2 && c <= 4));
+        setMod(r0 + r, c0 + c, dark);
+      }
+    };
+    finder(0, 0); finder(0, size - 7); finder(size - 7, 0);
+    for (let i = 8; i < size - 8; i++) { setMod(6, i, (i & 1) === 0); setMod(i, 6, (i & 1) === 0); }
+    setMod(size - 8, 8, 1);
+    const ap = alignPos[ver];
+    for (const r of ap) for (const c of ap) {
+      if (used[r][c]) continue;
+      for (let dr = -2; dr <= 2; dr++) for (let dc = -2; dc <= 2; dc++)
+        setMod(r + dr, c + dc, Math.max(Math.abs(dr), Math.abs(dc)) !== 1);
+    }
+    for (let i = 0; i < 9; i++) { if (i !== 6) { used[8][i] = 1; used[i][8] = 1; } }
+    for (let i = 0; i < 8; i++) { used[8][size - 1 - i] = 1; used[size - 1 - i][8] = 1; }
+    const bitStream = [];
+    allCW.forEach(cw => { for (let i = 7; i >= 0; i--) bitStream.push((cw >> i) & 1); });
+    let bi = 0, up = true;
+    for (let col = size - 1; col > 0; col -= 2) {
+      if (col === 6) col--;
+      for (let i = 0; i < size; i++) {
+        const r = up ? size - 1 - i : i;
+        for (let dc = 0; dc < 2; dc++) {
+          const c = col - dc;
+          if (!used[r][c]) {
+            const bit = bi < bitStream.length ? bitStream[bi++] : 0;
+            grid[r][c] = bit ^ (((r + c) & 1) === 0 ? 1 : 0);
+          }
+        }
+      }
+      up = !up;
+    }
+    // Format info for ECC L (01) + Mask 0 (000) -> 0x77C4
+    const fmt = 0x77C4;
+    const fCoords1 = [[8,0],[8,1],[8,2],[8,3],[8,4],[8,5],[8,7],[8,8],[7,8],[5,8],[4,8],[3,8],[2,8],[1,8],[0,8]];
+    const fCoords2 = [[size-1,8],[size-2,8],[size-3,8],[size-4,8],[size-5,8],[size-6,8],[size-7,8],[8,size-8],[8,size-7],[8,size-6],[8,size-5],[8,size-4],[8,size-3],[8,size-2],[8,size-1]];
+    for (let i = 0; i < 15; i++) {
+      const bit = (fmt >> (14 - i)) & 1;
+      grid[fCoords1[i][0]][fCoords1[i][1]] = bit;
+      grid[fCoords2[i][0]][fCoords2[i][1]] = bit;
+    }
+    const quiet = 4, total = size + quiet * 2;
+    let rects = "";
+    for (let r = 0; r < size; r++) for (let c = 0; c < size; c++)
+      if (grid[r][c]) rects += `<rect x="${c + quiet}" y="${r + quiet}" width="1" height="1"/>`;
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${total} ${total}" width="184" height="184" shape-rendering="crispEdges"><rect width="${total}" height="${total}" fill="#ffffff"/><g fill="#111111">${rects}</g></svg>`;
+  }
+
+  function openAddressQr(address, title) {
+    const addr = (address || "").trim() || "Unavailable";
+    $("qrModalTitle").textContent = title || "TESTNET Receiving Address";
+    $("modalAddress").textContent = addr;
+    $("qrCodeBox").innerHTML = renderQrSvg(addr);
+    $("qrModal").classList.add("open");
+  }
+
+  async function copyAddressToClipboard(text) {
+    const val = (text || "").trim();
+    if (!val || val === "Unavailable") {
+      toast("No address available to copy");
+      return false;
+    }
+    try {
+      if (!navigator.clipboard || typeof navigator.clipboard.writeText !== "function") {
+        throw new Error("clipboard_unavailable");
+      }
+      await navigator.clipboard.writeText(val);
+      toast("Address copied");
+      return true;
+    } catch {
+      toast("Failed to copy address to clipboard");
+      return false;
+    }
+  }
+
+  async function pollAddressHistory() {
+    if (!lastSnapshot) return;
+    try {
+      const res = await fetch("/api/wallet/addresses", { headers: HEADERS });
+      const body = await res.json();
+      if (res.ok && body.ok && Array.isArray(body.data?.addresses)) {
+        table("addressHistoryBody", body.data.addresses, item => {
+          const role = item.is_payout_address ? "Mining Payout (Active)" : (item.label || "Receiving");
+          const actions = document.createElement("span");
+          actions.style.display = "inline-flex";
+          actions.style.gap = "6px";
+          const cp = document.createElement("button");
+          cp.className = "btn btn-secondary btn-sm";
+          cp.textContent = "Copy";
+          cp.onclick = () => copyAddressToClipboard(item.address);
+          const qr = document.createElement("button");
+          qr.className = "btn btn-secondary btn-sm";
+          qr.textContent = "QR";
+          qr.onclick = () => openAddressQr(item.address, item.is_payout_address ? "Active Mining Payout Address" : "TESTNET Receiving Address");
+          actions.append(cp, qr);
+          return [role, item.address, fmtNum(item.received_vqrn, 8, "tVQRN"), item.tx_count ?? 0, actions];
+        });
+      }
+    } catch {}
+  }
+
+  $("showQrBtn").addEventListener("click", () => openAddressQr($("payoutAddress").textContent, "Active Mining Payout Address"));
+  $("copyModalAddrBtn")?.addEventListener("click", () => copyAddressToClipboard($("modalAddress").textContent));
+  $("refreshAddrHistBtn")?.addEventListener("click", () => pollAddressHistory());
+  $("newRecvAddrBtn")?.addEventListener("click", async () => {
+    try {
+      const r = await postJson("/api/wallet/new-address");
+      if (r.ok && r.data?.address) {
+        openAddressQr(r.data.address, "New TESTNET Receiving Address");
+        toast("Generated new receiving address (mining payout preserved)");
+        pollAddressHistory();
+      } else {
+        toast("Address generation failed: " + (r.detail || r.error || "unavailable"));
+      }
+    } catch {
+      toast("Unable to generate receiving address");
+    }
+  });
+  $("openBackupModalBtn").addEventListener("click", () => $("backupModal").classList.add("open"));
+  $("welcomeBtn").addEventListener("click", () => $("onboardingModal").classList.add("open"));
+  $("reopenOnboardingBtn").addEventListener("click", () => $("onboardingModal").classList.add("open"));
+  document.querySelectorAll("[data-close-modal]").forEach(b => b.addEventListener("click", () => $(b.dataset.closeModal).classList.remove("open")));
+
+  applyOffline();
+  poll();
+})();
+</script>
+</body>
+</html>

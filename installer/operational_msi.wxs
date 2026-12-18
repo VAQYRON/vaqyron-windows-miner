@@ -1,0 +1,307 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package
+      Name="VAQYRON Public TESTNET Miner"
+      Manufacturer="VAQYRON"
+      Version="$(var.M5Version)"
+      UpgradeCode="4C7F26E1-1766-4B71-AE5B-6DE776C1AFB7"
+      Scope="perMachine">
+
+    <Upgrade Id="4C7F26E1-1766-4B71-AE5B-6DE776C1AFB7">
+      <UpgradeVersion Maximum="$(var.M5Version)" IncludeMaximum="no" Property="WIX_UPGRADE_DETECTED" MigrateFeatures="yes" />
+      <UpgradeVersion Minimum="$(var.M5Version)" IncludeMinimum="yes" Property="WIX_DOWNGRADE_DETECTED" OnlyDetect="yes" />
+    </Upgrade>
+    <Launch Condition="Installed OR NOT WIX_DOWNGRADE_DETECTED" Message="An equal or newer TESTNET version is already installed." />
+    <Property Id="VAQYRON_GUI_READY" Secure="yes" />
+    <Launch Condition="Installed OR (VAQYRON_GUI_READY = 1 AND UserSID &lt;&gt; &quot;S-1-5-18&quot; AND UserSID)"
+            Message="Run the verified TESTNET installer as the intended local operator with WebView2 and .NET Desktop 8 x64." />
+    <Launch Condition="Installed OR $(var.M5Condition)" Message="Wrong clean or upgrade candidate." />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+
+    <Property Id="VAQYRON_NETWORK" Value="testnet" />
+    <Property Id="VAQYRON_MAINNET_ENABLED" Value="0" />
+    <Property Id="VAQYRON_AUTOSTART" Value="0" />
+    <Property Id="VAQYRON_INSTALLATION_ID" Secure="yes" Hidden="yes" />
+    <Property Id="VAQYRON_REINSTALL_PRESERVED" Secure="yes" />
+    <Property Id="VAQYRON_TRANSACTION_ID" Secure="yes" Hidden="yes" />
+    <Property Id="VAQYRON_PAYLOAD_SHA256" Secure="yes" Hidden="yes" />
+    <Property Id="VAQYRON_MANIFEST_SHA256" Secure="yes" Hidden="yes" />
+    <Property Id="VAQYRON_AUTHORIZATION_FILE" Secure="yes" Hidden="yes" />
+    <Property Id="VAQYRON_PUBLIC_KEY_FILE" Secure="yes" Hidden="yes" />
+    <Property Id="VAQYRON_SIGNATURE_FILE" Secure="yes" Hidden="yes" />
+    <Property Id="VAQYRON_RELEASE_INVENTORY_FILE" Secure="yes" Hidden="yes" />
+    <Property Id="VAQYRON_ROLLBACK_AUTHORIZATION_FILE" Secure="yes" Hidden="yes" />
+    <Property Id="VAQYRON_ROLLBACK_SIGNATURE_FILE" Secure="yes" Hidden="yes" />
+    <Property Id="VAQYRON_ROLLBACK_RELEASE_INVENTORY_FILE" Secure="yes" Hidden="yes" />
+
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="VAQYRONROOT" Name="VAQYRON">
+        <Directory Id="GUI" Name="gui">
+          <Directory Id="GUIASSETS" Name="assets">
+            <Directory Id="GUIFONTS" Name="fonts" />
+          </Directory>
+          <Directory Id="GUIRUNTIME" Name="python" />
+          <Directory Id="GUISRC" Name="src">
+            <Directory Id="GUICONFIG" Name="config" />
+            <Directory Id="GUIBACKEND" Name="gui_backend" />
+            <Directory Id="GUIHOST" Name="gui_host" />
+            <Directory Id="GUITX" Name="tx17_integration" />
+          </Directory>
+          <Directory Id="GUIRT" Name="runtimes">
+            <Directory Id="GUIX64" Name="win-x64">
+              <Directory Id="GUINATIVE" Name="native" />
+            </Directory>
+          </Directory>
+        </Directory>
+        <Directory Id="COREBIN" Name="core-bin" />
+        <Directory Id="MINERBIN" Name="miner-bin" />
+        <Directory Id="PYTHONRUNTIME" Name="python" />
+        <Directory Id="MINERPYTHON" Name="miner-python">
+          <Directory Id="MINERPYTHONTESTS" Name="tests" />
+          <Directory Id="MINERPYTHONSRC" Name="src">
+            <Directory Id="SRCGUIBACKEND" Name="gui_backend" />
+            <Directory Id="SRCGUIHOST" Name="gui_host" />
+            <Directory Id="SRCTX" Name="tx17_integration" />
+            <Directory Id="SRCSERVICE" Name="service_integration" />
+            <Directory Id="SRCCONFIG" Name="config" />
+            <Directory Id="SRCCORE" Name="core" />
+            <Directory Id="SRCMINER" Name="miner" />
+            <Directory Id="SRCINSTALLER" Name="installer" />
+            <Directory Id="SRCPROVISIONING" Name="provisioning" />
+            <Directory Id="SRCSUPERVISOR" Name="supervisor" />
+            <Directory Id="SRCWALLET" Name="wallet" />
+          </Directory>
+        </Directory>
+        <Directory Id="LICENSEDIR" Name="licenses" />
+      </Directory>
+    </StandardDirectory>
+
+    <Feature Id="TestnetFeature" Title="VAQYRON TESTNET Miner" Level="1">
+      <ComponentGroupRef Id="OperationalPayload" />
+      <ComponentRef Id="VaqyronServicesComponent" />
+      <ComponentRef Id="LauncherShortcutComponent" />
+      <ComponentRef Id="GuiOperator" />
+      <ComponentRef Id="DashboardLinks" />
+    </Feature>
+
+    <InstallExecuteSequence>
+      <InstallExecute Sequence="6500" Condition="NOT Installed" />
+      <RemoveExistingProducts Sequence="6501" Condition="WIX_UPGRADE_DETECTED" />
+      <Custom Action="SetHybridMsiRollbackData" Before="HybridMsiRollback"
+          Condition="NOT Installed AND NOT REMOVE AND NOT WIX_UPGRADE_DETECTED AND NOT (VAQYRON_REINSTALL_PRESERVED = &quot;1&quot;)" />
+      <Custom Action="HybridMsiRollback" Before="InstallServices"
+          Condition="NOT Installed AND NOT REMOVE AND NOT WIX_UPGRADE_DETECTED AND NOT (VAQYRON_REINSTALL_PRESERVED = &quot;1&quot;)" />
+      <Custom Action="SetHybridMsiProvisionData" Before="SetHybridMsiProvisionPreflightData"
+          Condition="NOT Installed AND NOT REMOVE AND NOT WIX_UPGRADE_DETECTED AND NOT (VAQYRON_REINSTALL_PRESERVED = &quot;1&quot;)" />
+      <Custom Action="SetHybridMsiProvisionPreflightData" Before="HybridMsiProvisionPreflight"
+          Condition="NOT Installed AND NOT REMOVE AND NOT WIX_UPGRADE_DETECTED AND NOT (VAQYRON_REINSTALL_PRESERVED = &quot;1&quot;)" />
+      <Custom Action="HybridMsiProvisionPreflight" Before="SetHybridMsiRollbackData"
+          Condition="NOT Installed AND NOT REMOVE AND NOT WIX_UPGRADE_DETECTED AND NOT (VAQYRON_REINSTALL_PRESERVED = &quot;1&quot;)" />
+      <Custom Action="HybridMsiProvision" After="MsiConfigureServices"
+          Condition="NOT Installed AND NOT REMOVE AND NOT WIX_UPGRADE_DETECTED AND NOT (VAQYRON_REINSTALL_PRESERVED = &quot;1&quot;)" />
+
+      <Custom Action="SetHybridMsiRepairRollbackData" Before="HybridMsiRepairRollback"
+          Condition="Installed AND REINSTALL AND NOT WIX_UPGRADE_DETECTED" />
+      <Custom Action="HybridMsiRepairRollback" Before="InstallServices"
+          Condition="Installed AND REINSTALL AND NOT WIX_UPGRADE_DETECTED" />
+      <Custom Action="SetHybridMsiRepairData" Before="SetHybridMsiRepairPreflightData"
+          Condition="Installed AND REINSTALL AND NOT WIX_UPGRADE_DETECTED" />
+      <Custom Action="SetHybridMsiRepairPreflightData" Before="HybridMsiRepairPreflight"
+          Condition="Installed AND REINSTALL AND NOT WIX_UPGRADE_DETECTED" />
+      <Custom Action="HybridMsiRepairPreflight" Before="SetHybridMsiRepairRollbackData"
+          Condition="Installed AND REINSTALL AND NOT WIX_UPGRADE_DETECTED" />
+      <Custom Action="HybridMsiRepair" After="MsiConfigureServices"
+          Condition="Installed AND REINSTALL AND NOT WIX_UPGRADE_DETECTED" />
+
+      <Custom Action="SetHybridMsiUpgradeRollbackData" Before="HybridMsiUpgradeRollback"
+          Condition="(WIX_UPGRADE_DETECTED OR (NOT Installed AND VAQYRON_REINSTALL_PRESERVED = &quot;1&quot;)) AND NOT REMOVE" />
+      <Custom Action="HybridMsiUpgradeRollback" Before="InstallServices"
+          Condition="(WIX_UPGRADE_DETECTED OR (NOT Installed AND VAQYRON_REINSTALL_PRESERVED = &quot;1&quot;)) AND NOT REMOVE" />
+      <Custom Action="SetHybridMsiUpgradeData" Before="SetHybridMsiUpgradePreflightData"
+          Condition="(WIX_UPGRADE_DETECTED OR (NOT Installed AND VAQYRON_REINSTALL_PRESERVED = &quot;1&quot;)) AND NOT REMOVE" />
+      <Custom Action="SetHybridMsiUpgradePreflightData" Before="HybridMsiUpgradePreflight"
+          Condition="(WIX_UPGRADE_DETECTED OR (NOT Installed AND VAQYRON_REINSTALL_PRESERVED = &quot;1&quot;)) AND NOT REMOVE" />
+      <Custom Action="HybridMsiUpgradePreflight" Before="SetHybridMsiUpgradeRollbackData"
+          Condition="(WIX_UPGRADE_DETECTED OR (NOT Installed AND VAQYRON_REINSTALL_PRESERVED = &quot;1&quot;)) AND NOT REMOVE" />
+      <Custom Action="HybridMsiUpgrade" After="MsiConfigureServices"
+          Condition="(WIX_UPGRADE_DETECTED OR (NOT Installed AND VAQYRON_REINSTALL_PRESERVED = &quot;1&quot;)) AND NOT REMOVE" />
+
+    </InstallExecuteSequence>
+
+  </Package>
+
+  <Fragment>
+    <Component Id="VaqyronServicesComponent" Directory="PYTHONRUNTIME"
+        Guid="88888888-8888-8888-8888-888888888888">
+      <File Id="VaqyronPythonExe"
+          Name="python.exe"
+          Source="python\python.exe"
+          KeyPath="yes" />
+      <ServiceInstall
+          Id="VaqyronTestnetCoreService"
+          Name="VAQYRON-Testnet-Core"
+          DisplayName="VAQYRON TESTNET Core"
+          Description="VAQYRON TESTNET CoreOwner service"
+          Account="NT SERVICE\VAQYRON-Testnet-Core"
+          Start="demand"
+          ErrorControl="normal"
+          Arguments="-I -B -m miner.hybrid_service --role core --descriptor-file &quot;[CommonAppDataFolder]VAQYRON\testnet\config\hybrid-runtime.json&quot;">
+        <ServiceDependency Id="RpcSs" />
+        <ServiceConfig
+            ServiceSid="restricted"
+            OnInstall="yes"
+            OnReinstall="yes" />
+      </ServiceInstall>
+      <ServiceControl Id="CoreServiceControl"
+          Name="VAQYRON-Testnet-Core"
+          Stop="both"
+          Remove="uninstall" />
+      <ServiceInstall
+          Id="VaqyronTestnetMinerService"
+          Name="VAQYRON-Testnet-Miner"
+          DisplayName="VAQYRON TESTNET Miner"
+          Description="VAQYRON TESTNET MinerReader service"
+          Account="NT SERVICE\VAQYRON-Testnet-Miner"
+          Start="demand"
+          ErrorControl="normal"
+          Arguments="-I -B -m miner.hybrid_service --role miner --descriptor-file &quot;[CommonAppDataFolder]VAQYRON\testnet\config\hybrid-runtime.json&quot;">
+        <ServiceDependency Id="VAQYRON-Testnet-Core" />
+        <ServiceConfig
+            ServiceSid="restricted"
+            OnInstall="yes"
+            OnReinstall="yes" />
+      </ServiceInstall>
+      <ServiceControl Id="MinerServiceControl"
+          Name="VAQYRON-Testnet-Miner"
+          Stop="both"
+          Remove="uninstall" />
+    </Component>
+  </Fragment>
+
+  <Fragment>
+    <CustomAction Id="SetHybridMsiProvisionPreflightData"
+        Property="HybridMsiProvisionPreflight"
+        Value="[HybridMsiProvision] --preflight" />
+    <CustomAction Id="HybridMsiProvisionPreflight"
+        FileRef="VaqyronPythonExe"
+        ExeCommand="-I -B &quot;[MINERPYTHONSRC]installer\hybrid_msi_bootstrap.py&quot; [HybridMsiProvisionPreflight]"
+        Execute="deferred"
+        Impersonate="no"
+        Return="check"
+        HideTarget="yes" />
+    <CustomAction Id="SetHybridMsiProvisionData"
+        Property="HybridMsiProvision"
+        Value="provision --install-id &quot;[VAQYRON_INSTALLATION_ID]&quot; --transaction-id &quot;[VAQYRON_TRANSACTION_ID]&quot; --program-files &quot;[ProgramFiles64Folder]\&quot; --program-data &quot;[CommonAppDataFolder]\&quot; --payload-sha256 &quot;[VAQYRON_PAYLOAD_SHA256]&quot; --manifest-sha256 &quot;[VAQYRON_MANIFEST_SHA256]&quot; --authorization-file &quot;[VAQYRON_AUTHORIZATION_FILE]&quot; --public-key-file &quot;[VAQYRON_PUBLIC_KEY_FILE]&quot; --authorization-signature-file &quot;[VAQYRON_SIGNATURE_FILE]&quot; --release-inventory-file &quot;[VAQYRON_RELEASE_INVENTORY_FILE]&quot;" />
+    <CustomAction Id="HybridMsiProvision"
+        FileRef="VaqyronPythonExe"
+        ExeCommand="-I -B &quot;[MINERPYTHONSRC]installer\hybrid_msi_bootstrap.py&quot; [HybridMsiProvision]"
+        Execute="deferred"
+        Impersonate="no"
+        Return="check"
+        HideTarget="yes" />
+
+    <CustomAction Id="SetHybridMsiRollbackData"
+        Property="HybridMsiRollback"
+        Value="rollback --install-id &quot;[VAQYRON_INSTALLATION_ID]&quot; --transaction-id &quot;[VAQYRON_TRANSACTION_ID]&quot; --program-files &quot;[ProgramFiles64Folder]\&quot; --program-data &quot;[CommonAppDataFolder]\&quot; --payload-sha256 &quot;[VAQYRON_PAYLOAD_SHA256]&quot; --manifest-sha256 &quot;[VAQYRON_MANIFEST_SHA256]&quot; --authorization-file &quot;[VAQYRON_ROLLBACK_AUTHORIZATION_FILE]&quot; --public-key-file &quot;[VAQYRON_PUBLIC_KEY_FILE]&quot; --authorization-signature-file &quot;[VAQYRON_ROLLBACK_SIGNATURE_FILE]&quot; --release-inventory-file &quot;[VAQYRON_ROLLBACK_RELEASE_INVENTORY_FILE]&quot;" />
+    <CustomAction Id="HybridMsiRollback"
+        FileRef="VaqyronPythonExe"
+        ExeCommand="-I -B &quot;[MINERPYTHONSRC]installer\hybrid_msi_bootstrap.py&quot; [HybridMsiRollback]"
+        Execute="rollback"
+        Impersonate="no"
+        Return="check"
+        HideTarget="yes" />
+
+    <CustomAction Id="SetHybridMsiRepairPreflightData"
+        Property="HybridMsiRepairPreflight"
+        Value="[HybridMsiRepair] --preflight" />
+    <CustomAction Id="HybridMsiRepairPreflight"
+        FileRef="VaqyronPythonExe"
+        ExeCommand="-I -B &quot;[MINERPYTHONSRC]installer\hybrid_msi_bootstrap.py&quot; [HybridMsiRepairPreflight]"
+        Execute="deferred"
+        Impersonate="no"
+        Return="check"
+        HideTarget="yes" />
+    <CustomAction Id="SetHybridMsiRepairData"
+        Property="HybridMsiRepair"
+        Value="repair --install-id &quot;[VAQYRON_INSTALLATION_ID]&quot; --transaction-id &quot;[VAQYRON_TRANSACTION_ID]&quot; --program-files &quot;[ProgramFiles64Folder]\&quot; --program-data &quot;[CommonAppDataFolder]\&quot; --payload-sha256 &quot;[VAQYRON_PAYLOAD_SHA256]&quot; --manifest-sha256 &quot;[VAQYRON_MANIFEST_SHA256]&quot; --authorization-file &quot;[VAQYRON_AUTHORIZATION_FILE]&quot; --public-key-file &quot;[VAQYRON_PUBLIC_KEY_FILE]&quot; --authorization-signature-file &quot;[VAQYRON_SIGNATURE_FILE]&quot; --release-inventory-file &quot;[VAQYRON_RELEASE_INVENTORY_FILE]&quot;" />
+    <CustomAction Id="HybridMsiRepair"
+        FileRef="VaqyronPythonExe"
+        ExeCommand="-I -B &quot;[MINERPYTHONSRC]installer\hybrid_msi_bootstrap.py&quot; [HybridMsiRepair]"
+        Execute="deferred"
+        Impersonate="no"
+        Return="check"
+        HideTarget="yes" />
+    <CustomAction Id="SetHybridMsiRepairRollbackData"
+        Property="HybridMsiRepairRollback"
+        Value="rollback --install-id &quot;[VAQYRON_INSTALLATION_ID]&quot; --transaction-id &quot;[VAQYRON_TRANSACTION_ID]&quot; --program-files &quot;[ProgramFiles64Folder]\&quot; --program-data &quot;[CommonAppDataFolder]\&quot; --payload-sha256 &quot;[VAQYRON_PAYLOAD_SHA256]&quot; --manifest-sha256 &quot;[VAQYRON_MANIFEST_SHA256]&quot; --authorization-file &quot;[VAQYRON_ROLLBACK_AUTHORIZATION_FILE]&quot; --public-key-file &quot;[VAQYRON_PUBLIC_KEY_FILE]&quot; --authorization-signature-file &quot;[VAQYRON_ROLLBACK_SIGNATURE_FILE]&quot; --release-inventory-file &quot;[VAQYRON_ROLLBACK_RELEASE_INVENTORY_FILE]&quot;" />
+    <CustomAction Id="HybridMsiRepairRollback"
+        FileRef="VaqyronPythonExe"
+        ExeCommand="-I -B &quot;[MINERPYTHONSRC]installer\hybrid_msi_bootstrap.py&quot; [HybridMsiRepairRollback]"
+        Execute="rollback"
+        Impersonate="no"
+        Return="check"
+        HideTarget="yes" />
+
+    <CustomAction Id="SetHybridMsiUpgradePreflightData"
+        Property="HybridMsiUpgradePreflight"
+        Value="[HybridMsiUpgrade] --preflight" />
+    <CustomAction Id="HybridMsiUpgradePreflight"
+        FileRef="VaqyronPythonExe"
+        ExeCommand="-I -B &quot;[MINERPYTHONSRC]installer\hybrid_msi_bootstrap.py&quot; [HybridMsiUpgradePreflight]"
+        Execute="deferred"
+        Impersonate="no"
+        Return="check"
+        HideTarget="yes" />
+    <CustomAction Id="SetHybridMsiUpgradeData"
+        Property="HybridMsiUpgrade"
+        Value="upgrade --install-id &quot;[VAQYRON_INSTALLATION_ID]&quot; --transaction-id &quot;[VAQYRON_TRANSACTION_ID]&quot; --program-files &quot;[ProgramFiles64Folder]\&quot; --program-data &quot;[CommonAppDataFolder]\&quot; --payload-sha256 &quot;[VAQYRON_PAYLOAD_SHA256]&quot; --manifest-sha256 &quot;[VAQYRON_MANIFEST_SHA256]&quot; --authorization-file &quot;[VAQYRON_AUTHORIZATION_FILE]&quot; --public-key-file &quot;[VAQYRON_PUBLIC_KEY_FILE]&quot; --authorization-signature-file &quot;[VAQYRON_SIGNATURE_FILE]&quot; --release-inventory-file &quot;[VAQYRON_RELEASE_INVENTORY_FILE]&quot;" />
+    <CustomAction Id="HybridMsiUpgrade"
+        FileRef="VaqyronPythonExe"
+        ExeCommand="-I -B &quot;[MINERPYTHONSRC]installer\hybrid_msi_bootstrap.py&quot; [HybridMsiUpgrade]"
+        Execute="deferred"
+        Impersonate="no"
+        Return="check"
+        HideTarget="yes" />
+    <CustomAction Id="SetHybridMsiUpgradeRollbackData"
+        Property="HybridMsiUpgradeRollback"
+        Value="rollback --install-id &quot;[VAQYRON_INSTALLATION_ID]&quot; --transaction-id &quot;[VAQYRON_TRANSACTION_ID]&quot; --program-files &quot;[ProgramFiles64Folder]\&quot; --program-data &quot;[CommonAppDataFolder]\&quot; --payload-sha256 &quot;[VAQYRON_PAYLOAD_SHA256]&quot; --manifest-sha256 &quot;[VAQYRON_MANIFEST_SHA256]&quot; --authorization-file &quot;[VAQYRON_ROLLBACK_AUTHORIZATION_FILE]&quot; --public-key-file &quot;[VAQYRON_PUBLIC_KEY_FILE]&quot; --authorization-signature-file &quot;[VAQYRON_ROLLBACK_SIGNATURE_FILE]&quot; --release-inventory-file &quot;[VAQYRON_ROLLBACK_RELEASE_INVENTORY_FILE]&quot;" />
+    <CustomAction Id="HybridMsiUpgradeRollback"
+        FileRef="VaqyronPythonExe"
+        ExeCommand="-I -B &quot;[MINERPYTHONSRC]installer\hybrid_msi_bootstrap.py&quot; [HybridMsiUpgradeRollback]"
+        Execute="rollback"
+        Impersonate="no"
+        Return="check"
+        HideTarget="yes" />
+
+  </Fragment>
+
+  <Fragment>
+    <StandardDirectory Id="DesktopFolder" />
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Directory Id="VaqyronStartMenu" Name="VAQYRON TESTNET Miner" />
+    </StandardDirectory>
+  </Fragment>
+
+  <Fragment>
+    <Component Id="GuiOperator" Directory="GUI" Guid="BC974CA9-65AD-4B32-A4BB-6C62351CFE2F" Bitness="always64" NeverOverwrite="yes">
+      <RegistryValue Root="HKLM" Key="SOFTWARE\VAQYRON\Testnet" Name="GuiOperatorSids" Type="multiString" KeyPath="yes">
+        <MultiString Value="[UserSID]" />
+      </RegistryValue>
+    </Component>
+    <Component Id="DashboardLinks" Directory="VaqyronStartMenu" Guid="BC974CA9-65AD-4B32-A4BB-6C62351CFD0F">
+      <Shortcut Id="GuiStart" Name="VAQYRON TESTNET Dashboard"
+          Target="[GUIRUNTIME]pythonw.exe" WorkingDirectory="GUI" Arguments="-I -B -m gui_host" />
+      <Shortcut Id="GuiDesktop" Directory="DesktopFolder" Name="VAQYRON TESTNET Dashboard"
+          Target="[GUIRUNTIME]pythonw.exe" WorkingDirectory="GUI" Arguments="-I -B -m gui_host" />
+      <RegistryValue Root="HKLM" Key="SOFTWARE\VAQYRON\Testnet" Name="DashboardVersion" Type="string" Value="$(var.M5Version)" KeyPath="yes" />
+    </Component>
+    <Component Id="LauncherShortcutComponent" Directory="VaqyronStartMenu" Guid="AAAAAAAA-AAAA-AAAA-AAAA-AAAAAAAAAAAA">
+      <Shortcut Id="ValidateLauncherShortcut"
+          Name="VAQYRON TESTNET Configuration"
+          Description="Validate TESTNET configuration without live operations"
+          Target="[PYTHONRUNTIME]python.exe"
+          Arguments="-I -B -m miner hybrid validate-config --network testnet --program-files &quot;[ProgramFiles64Folder]VAQYRON&quot; --program-data &quot;[CommonAppDataFolder]VAQYRON&quot;" />
+      <RemoveFolder Id="RemoveVaqyronStartMenu" On="uninstall" />
+      <RegistryValue Root="HKCU" Key="Software\VAQYRON\TESTNET" Name="installed" Type="integer" Value="1" KeyPath="yes" />
+    </Component>
+  </Fragment>
+</Wix>

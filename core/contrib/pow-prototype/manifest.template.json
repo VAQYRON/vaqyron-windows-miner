@@ -1,0 +1,61 @@
+{
+  "prototype_only": true,
+  "run_id": "",
+  "run_date_utc": "",
+  "git_head": "",
+  "host": {
+    "os": "Windows x64",
+    "cpu_model": "",
+    "logical_processors": 0,
+    "ram_bytes": 0
+  },
+  "toolchain": {
+    "cmake_version": "",
+    "compiler": "",
+    "compiler_version": "",
+    "generator": "",
+    "build_type": "Release",
+    "cpu_optimization_flags": ""
+  },
+  "dependencies": {
+    "sha256d": {
+      "implementation": "Windows CNG",
+      "os_build": ""
+    },
+    "randomx": {
+      "status": "AVAILABLE",
+      "repository": "https://github.com/tevador/RandomX",
+      "commit": "7607fb2faed24d5a679e139a9828d194bbc644a4",
+      "license_review": "BSD-3-Clause root LICENSE; preserve notices; embedded Argon2 reference code identifies CC0",
+      "configuration": "Release x64; interpreter and JIT; light and full-memory equivalence; prototype-only key/input"
+    },
+    "yespower": {
+      "status": "AVAILABLE",
+      "repository": "https://github.com/openwall/yespower",
+      "commit": "1977c283bc43eed5a2c2579e02d6d996e49866b0",
+      "license_review": "Per-file BSD-style notices; preserve upstream copyright, conditions, and disclaimers",
+      "version": "YESPOWER_1_0",
+      "N": null,
+      "r": null,
+      "personalization_hex": "",
+      "prototype_profile": "Upstream test tuple N=1024,r=32,pers=NULL; prototype-only, not consensus parameters"
+    }
+  },
+  "vectors": {
+    "format": "80-byte serialized header fields in Bitcoin wire order",
+    "vector_definitions": "Defined in src/pow_bench.cpp",
+    "randomx_benchmark_key_hex": "74657374206b657920303030",
+    "expected_digests": {
+      "header-zero-randomx-test-key": "00936d8d43447f28d9984c425dbbba350008b641128a46cfdcfe3dab8367d724",
+      "header-zero-yespower-1.0-n1024-r32-no-personalization": "41165b96c84d97915c181de55af22ed84f6dfd042c6fc9ae6bb1b6a2bbd347b2"
+    }
+  },
+  "benchmark": {
+    "seconds_per_throughput_point": 2,
+    "worker_counts": [1, 2, 4, 8],
+    "latency_samples": 100,
+    "invalid_work_target_hex": "01 followed by 31 zero bytes in uint256 little-endian form",
+    "notes": ""
+  },
+  "results_file": ""
+}

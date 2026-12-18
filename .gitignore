@@ -1,0 +1,28 @@
+# Build outputs
+build/
+bin/
+obj/
+*.obj
+*.exe
+*.dll
+*.pyd
+*.pdb
+*.lib
+*.exp
+*.msi
+*.wixpdb
+__pycache__/
+*.pyc
+*.pyo
+
+# Secrets, wallets & local runtime state (NEVER COMMIT)
+*.dat
+*.key
+*.pem
+*.p12
+*.pfx
+vaqyron.conf
+*.log
+.env
+
+/core/test/cache/

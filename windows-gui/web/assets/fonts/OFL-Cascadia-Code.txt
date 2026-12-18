@@ -1,0 +1,6 @@
+Copyright (c) Microsoft Corporation.
+
+This Font Software (Cascadia Mono / CascadiaMono.ttf) is licensed under the SIL Open Font License, Version 1.1.
+This license is available with a FAQ at: https://scripts.sil.org/OFL
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of the Font Software, to use, study, copy, merge, embed, modify, redistribute, and sell modified and unmodified copies of the Font Software, subject to the conditions of the SIL Open Font License, Version 1.1.
