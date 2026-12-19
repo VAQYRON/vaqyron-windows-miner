@@ -59,13 +59,15 @@ python -I -B installer\build_unsigned_msi.py --payload-dir <PATH_TO_STAGED_VAQYR
 
 ## 6. Run Standalone Automated Regression Tests (`tests/`)
 
-Run directly from the root of this repository (Windows 64-bit, Python 3.12+):
+Run directly from the root of this repository (Windows 64-bit, Python 3.13+ required for `ntpath.isreserved`; CI pins Python 3.14.7):
 
 ```powershell
 python -I -B tests\run_standalone_tests.py
 ```
 
-This executes all 6 standalone suites directly against `windows-miner/src/` and `installer/Install-VaqyronTestnet.ps1`:
+This executes all 8 standalone suites directly against `windows-miner/src/` and `installer/Install-VaqyronTestnet.ps1`:
+- `tests/test_gui09o_targeted_hardening.py`
+- `tests/test_gui09n_broker_reliability.py`
 - `tests/test_gui09h_native_history_auth.py`
 - `tests/test_gui09g_reinstall_and_rollback.py`
 - `tests/test_gui09e_durable_release_authorization.py`
@@ -77,4 +79,4 @@ This executes all 6 standalone suites directly against `windows-miner/src/` and 
 
 ## 7. Reproducibility Notice
 
-Bit-for-bit binary reproducibility of the compiled C++ and C# binaries (`bitcoind.exe`, `vaqyron_mining_worker.dll`, `vaqyron_yespower_bridge.dll`, `VaqyronDashboard.exe`, `VaqyronDashboard.dll`, `StartTestnet.exe`) has **not** been verified in this release. See [docs/PROVENANCE.md](docs/PROVENANCE.md) for measured PE metadata and exact hashes of the shipped `1.1.25` / `1.1.26` binaries.
+Bit-for-bit binary reproducibility of the compiled C++ and C# binaries (`bitcoind.exe`, `vaqyron_mining_worker.dll`, `vaqyron_yespower_bridge.dll`, `VaqyronDashboard.exe`, `VaqyronDashboard.dll`, `StartTestnet.exe`, `VAQYRON-Setup.exe`) has **not** been verified in this release. See [docs/PROVENANCE.md](docs/PROVENANCE.md) for measured PE metadata and exact hashes of the GUI-09O (`1.1.33` / `1.1.34`) binaries.

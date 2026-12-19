@@ -7,6 +7,8 @@ from pathlib import Path
 
 TESTS_DIR = Path(__file__).resolve().parent
 SUITES = [
+    "test_gui09o_targeted_hardening.py",
+    "test_gui09n_broker_reliability.py",
     "test_gui09h_native_history_auth.py",
     "test_gui09g_reinstall_and_rollback.py",
     "test_gui09e_durable_release_authorization.py",

@@ -1,4 +1,32 @@
-# VAQYRON Public Windows TESTNET Miner Beta — Release Notes (`v1.1.25` / `v1.1.26`)
+# VAQYRON Public Windows TESTNET Miner Beta — Release Notes
+
+## `GUI-09O` (`v1.1.33` / `v1.1.34`)
+
+**Release Date**: December 19, 2026
+**Network**: VAQYRON TESTNET (`tVQRN`) — **MAINNET DISABLED**
+**CI Qualification Status**: Pending GitHub Actions `windows-2022` CI run for `1.1.33` / `1.1.34` (prior `GUI-09H` CI baseline passed in run `50508163617`; local `GUI-09O` standalone regression suite passed 8/8 on Python 3.14.7)
+**Unsigned Candidate MSIs (`gui09o-660d28650231`)**:
+- Clean install / reinstall: `VAQYRON-Public-Testnet-x64-1.1.33.msi` (ProductCode `{6B4675A3-E2D1-4BFA-B1EE-11C0B22A2E40}`)
+- In-place upgrade: `VAQYRON-Public-Testnet-x64-1.1.34.msi` (ProductCode `{8699CF02-5C5A-4110-BC15-CBC3659A4355}`)
+- Shared UpgradeCode: `{4C7F26E1-1766-4B71-AE5B-6DE776C1AFB7}`
+
+### Highlights & Resolved Issues (`GUI-09N` / `GUI-09O`)
+
+- **Broker Reliability & Targeted Hardening**:
+  - Malformed nonce types and non-finite `issued_at` timestamps are rejected cleanly without terminating the named-pipe broker (`core/hybrid_service_broker.py`).
+  - Fatal broker integrity exceptions are preserved even when error-response writes fail on client disconnect or pipe cleanup `close()` fails.
+  - Strict readiness `observed_at` type, finiteness, and freshness validation prevents issuing or consuming mining authorizations on invalid readiness data.
+  - Narrowed transient exception recovery in `miner/hybrid_miner_adapter.py`, `supervisor/continuous_supervisor.py`, `service_integration/core_wallet.py`, and `wallet/hybrid_wallet_rpc_transport.py` so non-transient security/integrity errors remain fail-closed.
+  - Idle named-pipe poll timeouts (`NamedPipeTimeoutError` in `core/windows_named_pipe.py`) no longer emit spurious failure diagnostics.
+- **Branding, Icons & Setup Launcher**:
+  - Added embedded VAQYRON icon (`vaqyron.ico`) to `VaqyronDashboard.exe` (window and system tray icon), MSI Add/Remove Programs (`ARPPRODUCTICON`), and Start Menu / Desktop shortcuts (`installer/operational_msi.wxs`).
+  - Included full native Win32 C++ source for the TESTNET-only `VAQYRON-Setup.exe` launcher under `setup-launcher/`.
+- **Automated Verification**:
+  - Added `tests/test_gui09n_broker_reliability.py` and `tests/test_gui09o_targeted_hardening.py` to the standalone public test runner (`tests/run_standalone_tests.py`, 8/8 suites).
+
+---
+
+## `GUI-09H` (`v1.1.25` / `v1.1.26`)
 
 **Release Date**: December 18, 2026  
 **Network**: VAQYRON TESTNET (`tVQRN`) — **MAINNET DISABLED**  

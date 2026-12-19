@@ -8,8 +8,13 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>vaqyron.ico</ApplicationIcon>
     <AssemblyName>VaqyronDashboard</AssemblyName>
-    <Version>1.0.32.0</Version>
+    <VaqyronReleaseVersion Condition="'$(VaqyronReleaseVersion)' == ''">1.1.32.0</VaqyronReleaseVersion>
+    <Version>$(VaqyronReleaseVersion)</Version>
+    <AssemblyVersion>$(VaqyronReleaseVersion)</AssemblyVersion>
+    <FileVersion>$(VaqyronReleaseVersion)</FileVersion>
+    <InformationalVersion>$(VaqyronReleaseVersion)</InformationalVersion>
     <Product>VAQYRON Windows Mining Dashboard (TESTNET BETA)</Product>
   </PropertyGroup>
 

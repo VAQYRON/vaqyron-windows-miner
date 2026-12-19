@@ -101,6 +101,19 @@ internal static class Program
             _smokeOutPath = smokeOutPath;
 
             Text = "VAQYRON — Windows Mining Dashboard (TESTNET BETA)";
+            Icon? appIcon = null;
+            try
+            {
+                appIcon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+            }
+            catch
+            {
+                appIcon = null;
+            }
+            if (appIcon != null)
+            {
+                Icon = appIcon;
+            }
             AutoScaleMode = AutoScaleMode.Dpi;
             Rectangle workArea = Screen.PrimaryScreen?.WorkingArea ?? new Rectangle(0, 0, 1366, 768);
             int initW = Math.Min(1280, Math.Max(820, (int)(workArea.Width * 0.88)));
@@ -126,7 +139,7 @@ internal static class Program
             _trayIcon = new NotifyIcon
             {
                 Text = "VAQYRON Miner (TESTNET BETA)",
-                Icon = SystemIcons.Application,
+                Icon = appIcon ?? SystemIcons.Application,
                 ContextMenuStrip = trayMenu,
                 Visible = !smokeTest,
             };

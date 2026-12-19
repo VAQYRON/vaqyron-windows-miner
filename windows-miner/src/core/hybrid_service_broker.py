@@ -33,11 +33,14 @@ from core.hybrid_mining_authorization import (
     HybridMiningAuthorizationError,
     HybridMiningAuthorizationExpired,
     HybridMiningAuthorizationIssuer,
+    HybridMiningAuthorizationRollbackError,
 )
+from core.windows_core_lifecycle import CoreReadinessError
 from core.windows_named_pipe import (
     MAX_REQUEST_BYTES,
     MAX_RESPONSE_BYTES,
     NamedPipeError,
+    NamedPipeRequestRejectedError,
     NativePipeBoundary,
     WindowsNamedPipeClient,
     WindowsNamedPipeServer,
@@ -51,10 +54,16 @@ from core.physical_mining_evidence import (
     PhysicalMiningEvidenceStore,
     PhysicalMiningEvidenceComposition,
 )
+from miner.rpc_client import RpcTimeoutError
 from miner.windows_hybrid_verification import (
     HybridPreStartEvidence,
+    HybridVerificationError,
     NativeProcessIdentity,
     WindowsHybridRuntimeVerifier,
+)
+from wallet.wallet_contract import (
+    WalletRpcFailure,
+    WalletRpcTimeout,
 )
 
 
@@ -104,6 +113,26 @@ _BROKER_REJECTION_RESPONSE = {
     "schema_version": 1,
     "error": "request_rejected",
 }
+_BROKER_TEMP_READINESS_RESPONSE = {
+    "schema_version": 1,
+    "error": "temporary_readiness_unavailable",
+}
+
+
+def _is_finite_number(value: object) -> bool:
+    if type(value) not in (int, float):
+        return False
+    try:
+        return math.isfinite(float(value))
+    except OverflowError:
+        return False
+
+
+def _is_transient_wallet_rpc_error(exc: BaseException) -> bool:
+    return isinstance(exc, WalletRpcTimeout) or (
+        isinstance(exc, WalletRpcFailure)
+        and getattr(exc, "transient", False) is True
+    )
 
 
 def _is_client_disconnect_error(exc: Exception) -> bool:
@@ -214,6 +243,58 @@ class HybridBrokerError(RuntimeError):
     pass
 
 
+class HybridBrokerFatalError(HybridBrokerError):
+    """Fatal broker runtime integrity, composition, clock, or network-binding failure."""
+
+    def __init__(
+        self,
+        message: str,
+        *,
+        predicate: str = "broker.fatal_integrity_error",
+    ) -> None:
+        self.predicate = predicate
+        super().__init__(message)
+
+
+class HybridBrokerRequestRejectedError(HybridBrokerError):
+    """Recoverable per-request rejection that must not terminate the broker serving loop."""
+
+    recoverable_request_error = True
+
+    def __init__(
+        self,
+        message: str,
+        *,
+        predicate: str,
+        operation: str | None = None,
+        wire_error: str = "request_rejected",
+    ) -> None:
+        if wire_error not in ("request_rejected", "temporary_readiness_unavailable"):
+            raise ValueError("unsupported broker wire_error")
+        self.predicate = predicate
+        self.operation = operation
+        self.wire_error = wire_error
+        super().__init__(message)
+
+
+class HybridBrokerTemporaryReadinessError(HybridBrokerRequestRejectedError):
+    """Recoverable per-request rejection due to temporary Core/wallet/RPC readiness unavailability."""
+
+    def __init__(
+        self,
+        message: str,
+        *,
+        predicate: str,
+        operation: str | None = None,
+    ) -> None:
+        super().__init__(
+            message,
+            predicate=predicate,
+            operation=operation,
+            wire_error="temporary_readiness_unavailable",
+        )
+
+
 @dataclass(frozen=True, slots=True)
 class HybridBrokerStatus:
     installation_id: str
@@ -236,10 +317,7 @@ class HybridBrokerStatus:
             or type(self.synchronized) is not bool
             or (
                 self.observed_at is not None
-                and (
-                    type(self.observed_at) not in (int, float)
-                    or not math.isfinite(float(self.observed_at))
-                )
+                and not _is_finite_number(self.observed_at)
             )
             or type(self.payout_ready) is not bool
             or type(self.payout_address) not in (str, type(None))
@@ -432,7 +510,10 @@ class HybridBrokerServer:
     def _handle_request(self, request: dict, client_sid: str) -> dict:
         configuration = self._configuration
         if type(request) is not dict:
-            raise HybridBrokerError("hybrid broker request is unauthorized")
+            raise HybridBrokerRequestRejectedError(
+                "hybrid broker request is unauthorized",
+                predicate="broker.request_not_dict",
+            )
         operation = request.get("operation")
         common_fields = {"operation", "installation_id", "nonce", "issued_at"}
         request_fields = {
@@ -469,28 +550,61 @@ class HybridBrokerServer:
             if operation == "acceptance_rpc"
             else configuration.miner_service_sid
         )
+        op_label = operation if type(operation) is str else None
+        if expected_fields is None:
+            raise HybridBrokerRequestRejectedError(
+                "hybrid broker request is unauthorized",
+                predicate="broker.operation_unsupported",
+                operation=op_label,
+            )
+        if set(request) != expected_fields:
+            raise HybridBrokerRequestRejectedError(
+                "hybrid broker request is unauthorized",
+                predicate="broker.request_fields_mismatch",
+                operation=op_label,
+            )
+        if request["installation_id"] != configuration.installation_id:
+            raise HybridBrokerRequestRejectedError(
+                "hybrid broker request is unauthorized",
+                predicate="broker.installation_id_mismatch",
+                operation=op_label,
+            )
         if (
-            expected_fields is None
-            or set(request) != expected_fields
-            or request["installation_id"] != configuration.installation_id
-            or type(client_sid) is not str
-            or client_sid.casefold()
-            != expected_client_sid.casefold()
-            or type(request["nonce"]) is not str
-            or _NONCE_RE.fullmatch(request["nonce"]) is None
-            or type(request["issued_at"]) not in (int, float)
-            or not math.isfinite(request["issued_at"])
+            type(client_sid) is not str
+            or client_sid.casefold() != expected_client_sid.casefold()
         ):
-            raise HybridBrokerError(
-                "hybrid broker request is unauthorized"
+            raise HybridBrokerRequestRejectedError(
+                "hybrid broker request is unauthorized",
+                predicate="broker.client_sid_mismatch",
+                operation=op_label,
+            )
+        if (
+            type(request["nonce"]) is not str
+            or _NONCE_RE.fullmatch(request["nonce"]) is None
+        ):
+            raise HybridBrokerRequestRejectedError(
+                "hybrid broker request is unauthorized",
+                predicate="broker.nonce_malformed",
+                operation=op_label,
+            )
+        if not _is_finite_number(request["issued_at"]):
+            raise HybridBrokerRequestRejectedError(
+                "hybrid broker request is unauthorized",
+                predicate="broker.issued_at_invalid",
+                operation=op_label,
             )
         now = self._clock()
-        if (
-            type(now) not in (int, float)
-            or not math.isfinite(now)
-            or abs(now - request["issued_at"]) > 30
-        ):
-            raise HybridBrokerError("hybrid broker request is stale")
+        if not _is_finite_number(now):
+            raise HybridBrokerFatalError(
+                "hybrid broker clock is invalid",
+                predicate="broker.clock_invalid",
+            )
+        if abs(float(now) - float(request["issued_at"])) > 30:
+            raise HybridBrokerRequestRejectedError(
+                "hybrid broker request is stale",
+                predicate="broker.request_stale",
+                operation=op_label,
+            )
         with self._nonce_lock:
             self._nonces = {
                 nonce: issued
@@ -498,12 +612,31 @@ class HybridBrokerServer:
                 if now - issued <= 60
             }
             if request["nonce"] in self._nonces:
-                raise HybridBrokerError("hybrid broker request was replayed")
+                raise HybridBrokerRequestRejectedError(
+                    "hybrid broker request was replayed",
+                    predicate="broker.nonce_replayed",
+                    operation=op_label,
+                )
             if len(self._nonces) >= _MAX_NONCES:
-                raise HybridBrokerError("hybrid broker replay window is full")
+                raise HybridBrokerRequestRejectedError(
+                    "hybrid broker replay window is full",
+                    predicate="broker.replay_window_full",
+                    operation=op_label,
+                )
             self._nonces[request["nonce"]] = request["issued_at"]
         if operation == "acceptance_rpc":
-            return self._handle_acceptance_rpc(request, now)
+            try:
+                return self._handle_acceptance_rpc(request, now)
+            except HybridBrokerFatalError:
+                raise
+            except HybridBrokerRequestRejectedError:
+                raise
+            except HybridBrokerError as exc:
+                raise HybridBrokerRequestRejectedError(
+                    str(exc),
+                    predicate="broker.acceptance_rpc_rejected",
+                    operation=op_label,
+                ) from exc
         client_process_id = self._native.last_client_process_id
         try:
             process = self._runtime_verifier.verify_service_host_process(
@@ -512,26 +645,32 @@ class HybridBrokerServer:
                 role="miner",
                 process_id=client_process_id,
             )
-        except RuntimeError as exc:
-            raise HybridBrokerError(
-                "hybrid broker client process is unauthorized"
+        except HybridVerificationError as exc:
+            raise HybridBrokerRequestRejectedError(
+                "hybrid broker client process is unauthorized",
+                predicate="broker.client_pid_unauthorized",
+                operation=op_label,
             ) from exc
-        if (
-            type(process) is not NativeProcessIdentity
-            or process.process_id != client_process_id
-            or process.user_sid.casefold()
-            != configuration.miner_service_sid.casefold()
-        ):
-            raise HybridBrokerError(
-                "hybrid broker client process identity is invalid"
+        if type(process) is not NativeProcessIdentity or process.process_id != client_process_id:
+            raise HybridBrokerRequestRejectedError(
+                "hybrid broker client process identity is invalid",
+                predicate="broker.client_pid_mismatch",
+                operation=op_label,
+            )
+        if process.user_sid.casefold() != configuration.miner_service_sid.casefold():
+            raise HybridBrokerRequestRejectedError(
+                "hybrid broker client process identity is invalid",
+                predicate="broker.client_process_sid_mismatch",
+                operation=op_label,
             )
         if operation in (
             "submit_physical_mining_evidence",
             "submit_physical_mining_restart_evidence",
         ):
             if self._physical_mining_evidence_store is None:
-                raise HybridBrokerError(
-                    "mandatory authenticated physical mining evidence is not composed"
+                raise HybridBrokerFatalError(
+                    "mandatory authenticated physical mining evidence is not composed",
+                    predicate="broker.evidence_store_uncomposed",
                 )
             try:
                 payload = base64.b64decode(
@@ -541,8 +680,10 @@ class HybridBrokerServer:
                     request["signature_b64"], validate=True,
                 )
             except (binascii.Error, ValueError, TypeError) as exc:
-                raise HybridBrokerError(
-                    "physical mining evidence envelope is malformed"
+                raise HybridBrokerRequestRejectedError(
+                    "physical mining evidence envelope is malformed",
+                    predicate="broker.evidence_envelope_malformed",
+                    operation=op_label,
                 ) from exc
             try:
                 kwargs = {
@@ -559,18 +700,49 @@ class HybridBrokerServer:
                     payload, **kwargs,
                 )
             except PhysicalMiningEvidenceError as exc:
-                raise HybridBrokerError(
-                    "authenticated physical mining evidence was rejected"
+                raise HybridBrokerFatalError(
+                    "authenticated physical mining evidence integrity failure",
+                    predicate="broker.physical_evidence_integrity_error",
                 ) from exc
-        status = self._status_provider()
+        try:
+            status = self._status_provider()
+        except HybridBrokerFatalError:
+            raise
+        except (TimeoutError, ConnectionError, RpcTimeoutError, WalletRpcTimeout) as exc:
+            raise HybridBrokerTemporaryReadinessError(
+                "Core or wallet RPC readiness is temporarily unavailable",
+                predicate="broker.status_provider_rpc_timeout",
+                operation=op_label,
+            ) from exc
+        except WalletRpcFailure as exc:
+            if not _is_transient_wallet_rpc_error(exc):
+                raise
+            raise HybridBrokerTemporaryReadinessError(
+                "Core or wallet RPC readiness is temporarily unavailable",
+                predicate="broker.status_provider_rpc_timeout",
+                operation=op_label,
+            ) from exc
+        except CoreReadinessError as exc:
+            raise HybridBrokerTemporaryReadinessError(
+                "Core or wallet readiness status collection temporarily failed",
+                predicate="broker.status_provider_temporarily_unavailable",
+                operation=op_label,
+            ) from exc
         if (
             type(status) is not HybridBrokerStatus
             or status.installation_id != configuration.installation_id
             or status.network != configuration.network.name
             or status.genesis != configuration.network.genesis_hash
         ):
-            raise HybridBrokerError(
-                "hybrid broker status is not bound to this network"
+            raise HybridBrokerFatalError(
+                "hybrid broker status is not bound to this network",
+                predicate="broker.status_network_binding_violation",
+            )
+        if status.observed_at is not None and not _is_finite_number(status.observed_at):
+            raise HybridBrokerTemporaryReadinessError(
+                "Core/wallet readiness snapshot timestamp is invalid",
+                predicate="broker.readiness_observed_at_invalid",
+                operation=op_label,
             )
         response = {
             "schema_version": 1,
@@ -592,27 +764,62 @@ class HybridBrokerServer:
             return response
         issuer = self._mining_authorization_issuer
         if issuer is None:
-            raise HybridBrokerError(
-                "local TESTNET mining authorization is not composed"
+            raise HybridBrokerFatalError(
+                "local TESTNET mining authorization is not composed",
+                predicate="broker.mining_issuer_uncomposed",
             )
         status_checked_at = self._clock()
+        if not _is_finite_number(status_checked_at):
+            raise HybridBrokerFatalError(
+                "hybrid broker clock is invalid",
+                predicate="broker.status_clock_invalid",
+            )
+        if status.core_ready is not True:
+            raise HybridBrokerTemporaryReadinessError(
+                "Core readiness is missing",
+                predicate="broker.readiness_core_not_ready",
+                operation=op_label,
+            )
+        if status.wallet_ready is not True:
+            raise HybridBrokerTemporaryReadinessError(
+                "Wallet readiness is missing",
+                predicate="broker.readiness_wallet_not_ready",
+                operation=op_label,
+            )
+        if status.synchronized is not True:
+            raise HybridBrokerTemporaryReadinessError(
+                "Chain synchronization readiness is missing",
+                predicate="broker.readiness_not_synchronized",
+                operation=op_label,
+            )
         if (
-            type(status_checked_at) not in (int, float)
-            or not math.isfinite(status_checked_at)
-        ):
-            raise HybridBrokerError("hybrid broker clock is invalid")
-        if (
-            status.core_ready is not True
-            or status.wallet_ready is not True
-            or status.synchronized is not True
-            or status.payout_ready is not True
+            status.payout_ready is not True
             or not isinstance(status.payout_address, str)
             or not status.payout_address
-            or status.observed_at is None
-            or abs(status_checked_at - float(status.observed_at)) > 30.0
         ):
-            raise HybridBrokerError(
-                "Core, wallet, synchronization, or payout readiness is missing"
+            raise HybridBrokerTemporaryReadinessError(
+                "Payout address readiness is missing",
+                predicate="broker.readiness_payout_not_ready",
+                operation=op_label,
+            )
+        observed_at = status.observed_at
+        if observed_at is None:
+            raise HybridBrokerTemporaryReadinessError(
+                "Core/wallet readiness snapshot is stale",
+                predicate="broker.readiness_snapshot_stale",
+                operation=op_label,
+            )
+        if not _is_finite_number(observed_at):
+            raise HybridBrokerTemporaryReadinessError(
+                "Core/wallet readiness snapshot timestamp is invalid",
+                predicate="broker.readiness_observed_at_invalid",
+                operation=op_label,
+            )
+        if abs(float(status_checked_at) - float(observed_at)) > 30.0:
+            raise HybridBrokerTemporaryReadinessError(
+                "Core/wallet readiness snapshot is stale",
+                predicate="broker.readiness_snapshot_stale",
+                operation=op_label,
             )
         try:
             if self._physical_mining_evidence_store is not None:
@@ -623,12 +830,13 @@ class HybridBrokerServer:
                 if (
                     type(attempts) is not int
                     or not 1 <= attempts <= 65_536
-                    or type(runtime) not in (int, float)
-                    or not math.isfinite(float(runtime))
+                    or not _is_finite_number(runtime)
                     or not 0 < float(runtime) <= 60.0
                 ):
-                    raise HybridBrokerError(
-                        "requested mining authorization budget is invalid"
+                    raise HybridBrokerRequestRejectedError(
+                        "requested mining authorization budget is invalid",
+                        predicate="broker.mining_budget_invalid",
+                        operation=op_label,
                     )
                 authorization = issuer.issue(
                     process,
@@ -656,16 +864,40 @@ class HybridBrokerServer:
             if self._physical_mining_evidence_store is not None:
                 try:
                     self._physical_mining_evidence_store.capture_authorized_baseline(authorization)
-                except PhysicalMiningEvidenceError as exc:
-                    raise HybridBrokerError("physical Core baseline was not established") from exc
+                except (TimeoutError, ConnectionError, RpcTimeoutError, WalletRpcTimeout) as exc:
+                    raise HybridBrokerTemporaryReadinessError(
+                        "physical Core baseline was not established",
+                        predicate="broker.physical_baseline_unavailable",
+                        operation=op_label,
+                    ) from exc
+                except WalletRpcFailure as exc:
+                    if not _is_transient_wallet_rpc_error(exc):
+                        raise
+                    raise HybridBrokerTemporaryReadinessError(
+                        "physical Core baseline was not established",
+                        predicate="broker.physical_baseline_unavailable",
+                        operation=op_label,
+                    ) from exc
             return {
                 "schema_version": 1,
                 "authorization_id": authorization.authorization_id,
                 "consumed": True,
             }
-        except (HybridMiningAuthorizationError, PhysicalMiningEvidenceError) as exc:
-            raise HybridBrokerError(
-                "local TESTNET mining authorization was rejected"
+        except PhysicalMiningEvidenceError as exc:
+            raise HybridBrokerFatalError(
+                "physical mining evidence integrity failure",
+                predicate="broker.physical_evidence_integrity_error",
+            ) from exc
+        except HybridMiningAuthorizationRollbackError as exc:
+            raise HybridBrokerFatalError(
+                "local TESTNET mining authorization ledger rollback detected",
+                predicate="broker.mining_authorization_rollback",
+            ) from exc
+        except HybridMiningAuthorizationError as exc:
+            raise HybridBrokerRequestRejectedError(
+                "local TESTNET mining authorization was rejected",
+                predicate="broker.mining_authorization_rejected",
+                operation=op_label,
             ) from exc
 
     def _handle_acceptance_rpc(self, request: dict, now: float) -> dict:
@@ -1704,7 +1936,7 @@ class HybridBrokerClient:
 
     def status(self, *, deadline: float | None = None) -> HybridBrokerStatus:
         now = self._clock()
-        if type(now) not in (int, float) or not math.isfinite(now):
+        if not _is_finite_number(now):
             raise HybridBrokerError("hybrid broker client clock is invalid")
         response = self._request("status", now=now, deadline=deadline)
         expected = {
@@ -1740,8 +1972,7 @@ class HybridBrokerClient:
                     "synchronized",
                 )
             )
-            or type(response["observed_at"]) not in (int, float)
-            or not math.isfinite(float(response["observed_at"]))
+            or not _is_finite_number(response["observed_at"])
             or type(response["payout_ready"]) is not bool
             or type(response["payout_address"]) not in (str, type(None))
             or (
@@ -1753,10 +1984,10 @@ class HybridBrokerClient:
                 "hybrid broker response is not bound to this installation"
             )
         checked_at = self._clock()
-        if type(checked_at) not in (int, float) or not math.isfinite(checked_at):
+        if not _is_finite_number(checked_at):
             raise HybridBrokerError("hybrid broker client clock is invalid")
         observed_at = float(response["observed_at"])
-        if abs(checked_at - observed_at) > 30.0:
+        if abs(float(checked_at) - observed_at) > 30.0:
             raise HybridBrokerError("hybrid broker status snapshot is stale")
         return HybridBrokerStatus(
             installation_id=response["installation_id"],
@@ -1943,8 +2174,7 @@ class HybridBrokerClient:
         if (
             type(max_total_attempts) is not int
             or not 1 <= max_total_attempts <= 65_536
-            or type(max_runtime_seconds) not in (int, float)
-            or not math.isfinite(float(max_runtime_seconds))
+            or not _is_finite_number(max_runtime_seconds)
             or not 0 < float(max_runtime_seconds) <= 60.0
         ):
             raise HybridBrokerError("requested mining authorization budget is invalid")
@@ -1996,9 +2226,9 @@ class HybridBrokerClient:
                 "local mining authorization claims are not bound to this run"
             )
         now = self._clock()
-        if type(now) not in (int, float) or not math.isfinite(now) or now < authorization.issued_at:
+        if not _is_finite_number(now) or float(now) < authorization.issued_at:
             raise HybridBrokerError("invalid mining authorization time")
-        if now >= authorization.expires_at:
+        if float(now) >= authorization.expires_at:
             raise HybridMiningAuthorizationExpired("authorization expired before consumption")
         return authorization
 
@@ -2022,12 +2252,11 @@ class HybridBrokerClient:
             or authorization.network != "testnet"
             or authorization.network != self._configuration.network.name
             or authorization.genesis != self._configuration.network.genesis_hash
-            or type(now) not in (int, float)
-            or not math.isfinite(now)
-            or now < authorization.issued_at
+            or not _is_finite_number(now)
+            or float(now) < authorization.issued_at
         ):
             raise HybridBrokerError("Miner consumption identity or authorization invalid")
-        if now >= authorization.expires_at:
+        if float(now) >= authorization.expires_at:
             raise HybridMiningAuthorizationExpired("authorization expired during consumption")
         return process
 
@@ -2069,7 +2298,7 @@ class HybridBrokerClient:
         deadline: float | None = None,
     ) -> dict:
         issued_at = self._clock() if now is None else now
-        if type(issued_at) not in (int, float) or not math.isfinite(issued_at):
+        if not _is_finite_number(issued_at):
             raise HybridBrokerError("hybrid broker client clock is invalid")
         request = {
             "operation": operation,
@@ -2100,8 +2329,18 @@ class HybridBrokerClient:
             raise HybridBrokerError(
                 "hybrid broker server process identity is invalid"
             )
+        if response == _BROKER_TEMP_READINESS_RESPONSE:
+            raise HybridBrokerTemporaryReadinessError(
+                "Core, wallet, or RPC readiness is temporarily unavailable",
+                predicate="client.broker_temporary_readiness_unavailable",
+                operation=operation,
+            )
         if response == _BROKER_REJECTION_RESPONSE:
-            raise HybridBrokerError("hybrid broker request rejected")
+            raise HybridBrokerRequestRejectedError(
+                "hybrid broker request rejected",
+                predicate="client.broker_request_rejected",
+                operation=operation,
+            )
         if type(response) is not dict:
             raise HybridBrokerError("hybrid broker response is malformed")
         return response
@@ -2229,6 +2468,49 @@ class HybridBrokerService:
         while not self._stop.is_set():
             try:
                 self._server.serve_once()
+            except HybridBrokerRequestRejectedError as exc:
+                self._emit_diagnostic(
+                    "serving_loop",
+                    "request_rejected",
+                    run_id=getattr(
+                        getattr(self._server, "_server", None),
+                        "last_run_id",
+                        None,
+                    ),
+                    details={
+                        "failure": False,
+                        "failure_predicate": exc.predicate,
+                        "request_operation": exc.operation,
+                        "wire_error": exc.wire_error,
+                        "temporary_readiness": isinstance(
+                            exc, HybridBrokerTemporaryReadinessError
+                        ),
+                        "exception_type": type(exc).__name__,
+                        "request_rejected": True,
+                    },
+                )
+                if self._stop.is_set():
+                    return
+                continue
+            except NamedPipeRequestRejectedError as exc:
+                self._emit_diagnostic(
+                    "serving_loop",
+                    "request_rejected",
+                    run_id=getattr(
+                        getattr(self._server, "_server", None),
+                        "last_run_id",
+                        None,
+                    ),
+                    details={
+                        "failure": False,
+                        "failure_predicate": exc.predicate,
+                        "exception_type": type(exc).__name__,
+                        "request_rejected": True,
+                    },
+                )
+                if self._stop.is_set():
+                    return
+                continue
             except NamedPipeError as exc:
                 if exc.args == (_PIPE_TIMEOUT_MESSAGE,):
                     if self._stop.is_set():
@@ -2279,7 +2561,11 @@ class HybridBrokerService:
             except Exception as exc:
                 self._failure = exc
                 self._stop.set()
-                request_rejected = isinstance(exc, HybridBrokerError)
+                fatal_predicate = getattr(exc, "predicate", None) or (
+                    "broker.fatal_integrity_error"
+                    if isinstance(exc, HybridBrokerFatalError)
+                    else "broker.unhandled_serve_error"
+                )
                 self._emit_diagnostic(
                     "serving_loop",
                     "terminated",
@@ -2289,11 +2575,7 @@ class HybridBrokerService:
                         None,
                     ),
                     details={
-                        "failure_predicate": (
-                            "broker.request_rejected_serve_loop_terminated"
-                            if request_rejected
-                            else "broker.unhandled_serve_error"
-                        ),
+                        "failure_predicate": fatal_predicate,
                         "exception_type": type(exc).__name__,
                         "native_api": getattr(exc, "native_api", None),
                         "native_error_code": getattr(
@@ -2301,7 +2583,7 @@ class HybridBrokerService:
                             "win32_error",
                             getattr(exc, "winerror", None),
                         ),
-                        "request_rejected": request_rejected,
+                        "request_rejected": False,
                     },
                 )
                 return

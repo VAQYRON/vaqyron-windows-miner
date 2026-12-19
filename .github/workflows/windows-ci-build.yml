@@ -9,12 +9,12 @@ on:
       clean_version:
         description: "Clean-install MSI version (TESTNET Beta)"
         required: false
-        default: "1.1.25"
+        default: "1.1.33"
         type: string
       upgrade_version:
         description: "In-place upgrade MSI version (TESTNET Beta)"
         required: false
-        default: "1.1.26"
+        default: "1.1.34"
         type: string
 
 permissions:

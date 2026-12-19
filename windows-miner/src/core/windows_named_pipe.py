@@ -3,7 +3,9 @@ from __future__ import annotations
 import ctypes
 import ctypes.wintypes as wintypes
 import json
+import math
 import re
+import sys
 import threading
 import time
 from typing import Any, Callable, Protocol
@@ -18,6 +20,10 @@ _ERROR_BROKEN_PIPE = 109
 _ERROR_SEM_TIMEOUT = 121
 _ERROR_PIPE_BUSY = 231
 _ERROR_NO_DATA = 232
+_CLIENT_DISCONNECT_ERRORS = frozenset({_ERROR_BROKEN_PIPE, _ERROR_NO_DATA})
+_CLIENT_DISCONNECT_APIS = frozenset(
+    {"ReadFile", "WriteFile", "GetOverlappedResult"}
+)
 _TRANSIENT_CONNECT_ERRORS = frozenset(
     {_ERROR_FILE_NOT_FOUND, _ERROR_PIPE_BUSY}
 )
@@ -41,6 +47,15 @@ _TRANSIENT_TRANSPORT_APIS = frozenset(
 )
 _CONNECT_RETRY_DELAY_SECONDS = 0.02
 _MAX_CONNECT_ATTEMPTS = 250
+
+
+def _is_finite_number(value: object) -> bool:
+    if type(value) not in (int, float):
+        return False
+    try:
+        return math.isfinite(float(value))
+    except OverflowError:
+        return False
 
 
 def _reject_duplicate_json_keys(pairs):
@@ -67,6 +82,31 @@ class NamedPipeError(RuntimeError):
 
 class NamedPipeTimeoutError(NamedPipeError):
     """Typed transient timeout error on a Windows named-pipe transport."""
+
+
+class NamedPipeRequestRejectedError(NamedPipeError):
+    """Recoverable per-request schema/framing rejection from a pipe client."""
+
+    recoverable_request_error = True
+
+    def __init__(self, message: str, *, predicate: str = "pipe.request_rejected") -> None:
+        self.predicate = predicate
+        super().__init__(message)
+
+
+def _is_client_disconnect_pipe_error(exc: BaseException | None) -> bool:
+    return (
+        isinstance(exc, NamedPipeError)
+        and exc.win32_error in _CLIENT_DISCONNECT_ERRORS
+        and exc.native_api in _CLIENT_DISCONNECT_APIS
+    )
+
+
+def _is_recoverable_request_error(exc: BaseException | None) -> bool:
+    return exc is not None and (
+        isinstance(exc, NamedPipeRequestRejectedError)
+        or getattr(exc, "recoverable_request_error", False) is True
+    )
 
 
 def is_transient_named_pipe_error(exc: BaseException) -> bool:
@@ -1074,14 +1114,26 @@ class WindowsNamedPipeServer:
                 )
                 raise
             if len(raw) > MAX_REQUEST_BYTES:
-                raise NamedPipeError("oversized named-pipe request")
+                raise NamedPipeRequestRejectedError(
+                    "oversized named-pipe request",
+                    predicate="pipe.request_oversized",
+                )
             try:
                 request = json.loads(
                     raw.decode("utf-8"),
                     object_pairs_hook=_reject_duplicate_json_keys,
                 )
-            except (UnicodeDecodeError, json.JSONDecodeError, NamedPipeError) as exc:
-                raise NamedPipeError("malformed named-pipe request") from exc
+            except (
+                UnicodeDecodeError,
+                json.JSONDecodeError,
+                ValueError,
+                RecursionError,
+                NamedPipeError,
+            ) as exc:
+                raise NamedPipeRequestRejectedError(
+                    "malformed named-pipe request",
+                    predicate="pipe.request_malformed_json",
+                ) from exc
             common_fields = {
                 "operation",
                 "installation_id",
@@ -1118,7 +1170,10 @@ class WindowsNamedPipeServer:
                 },
             }
             if type(request) is not dict:
-                raise NamedPipeError("strict named-pipe request schema required")
+                raise NamedPipeRequestRejectedError(
+                    "strict named-pipe request schema required",
+                    predicate="pipe.request_not_dict",
+                )
             operation = request.get("operation")
             run_id = request.get("run_id")
             self.last_run_id = run_id
@@ -1136,16 +1191,28 @@ class WindowsNamedPipeServer:
                 else None
             )
             if expected_fields is None or set(request) != expected_fields:
-                raise NamedPipeError("strict named-pipe request schema required")
+                raise NamedPipeRequestRejectedError(
+                    "strict named-pipe request schema required",
+                    predicate="pipe.request_schema_invalid",
+                )
             if (
-                request["installation_id"] != self.installation_id
+                type(request["installation_id"]) is not str
+                or request["installation_id"] != self.installation_id
+                or type(request["nonce"]) is not str
                 or not re.fullmatch(r"[A-Za-z0-9_-]{16,128}", request["nonce"])
-                or type(request["issued_at"]) not in (int, float)
+                or not _is_finite_number(request["issued_at"])
             ):
-                raise NamedPipeError("invalid named-pipe request fields")
+                raise NamedPipeRequestRejectedError(
+                    "invalid named-pipe request fields",
+                    predicate="pipe.request_fields_invalid",
+                )
             try:
                 response = self._broker_request(request, client_sid)
             except Exception as exc:
+                wire_error = getattr(exc, "wire_error", "request_rejected")
+                if wire_error not in ("request_rejected", "temporary_readiness_unavailable"):
+                    wire_error = "request_rejected"
+                failure_predicate = getattr(exc, "predicate", None)
                 _emit_named_pipe_diagnostic(
                     self._diagnostic_sink,
                     "server_request",
@@ -1154,7 +1221,8 @@ class WindowsNamedPipeServer:
                     details={
                         "operation": operation,
                         "exception_type": type(exc).__name__,
-                        "response": "request_rejected",
+                        "failure_predicate": failure_predicate,
+                        "response": wire_error,
                     },
                 )
                 try:
@@ -1163,7 +1231,7 @@ class WindowsNamedPipeServer:
                         json.dumps(
                             {
                                 "schema_version": 1,
-                                "error": "request_rejected",
+                                "error": wire_error,
                             },
                             separators=(",", ":"),
                         ).encode("ascii"),
@@ -1177,7 +1245,8 @@ class WindowsNamedPipeServer:
                         run_id=run_id,
                         details={
                             "operation": operation,
-                            "response": "request_rejected",
+                            "response": wire_error,
+                            "failure_predicate": failure_predicate,
                             "exception_type": type(write_error).__name__,
                             "native_api": getattr(
                                 write_error,
@@ -1191,6 +1260,16 @@ class WindowsNamedPipeServer:
                             ),
                         },
                     )
+                    # Preserve original fatal/non-recoverable exceptions during
+                    # secondary write failures, and preserve recoverable request
+                    # rejections across benign client disconnects, but never
+                    # silently suppress unexpected pipe write failures behind a
+                    # recoverable request error.
+                    if (
+                        not _is_recoverable_request_error(exc)
+                        or _is_client_disconnect_pipe_error(write_error)
+                    ):
+                        raise exc
                     raise
                 _emit_named_pipe_diagnostic(
                     self._diagnostic_sink,
@@ -1199,7 +1278,8 @@ class WindowsNamedPipeServer:
                     run_id=run_id,
                     details={
                         "operation": operation,
-                        "response": "request_rejected",
+                        "failure_predicate": failure_predicate,
+                        "response": wire_error,
                     },
                 )
                 raise
@@ -1240,9 +1320,12 @@ class WindowsNamedPipeServer:
             )
             return response
         finally:
+            active_error = sys.exc_info()[1]
+            cleanup_failed = False
             try:
                 self._native.close(handle)
             except Exception as exc:
+                cleanup_failed = True
                 _emit_named_pipe_diagnostic(
                     self._diagnostic_sink,
                     "server_cleanup",
@@ -1259,14 +1342,23 @@ class WindowsNamedPipeServer:
                         ),
                     },
                 )
-                raise
-            _emit_named_pipe_diagnostic(
-                self._diagnostic_sink,
-                "server_cleanup",
-                "completed",
-                run_id=run_id,
-                details={"operation": operation},
-            )
+                # Never let pipe cleanup failures mask an active fatal/non-recoverable
+                # exception, but do not silently suppress unexpected cleanup failures
+                # behind recoverable request errors or benign client disconnects.
+                if (
+                    active_error is None
+                    or _is_recoverable_request_error(active_error)
+                    or _is_client_disconnect_pipe_error(active_error)
+                ):
+                    raise
+            if not cleanup_failed:
+                _emit_named_pipe_diagnostic(
+                    self._diagnostic_sink,
+                    "server_cleanup",
+                    "completed",
+                    run_id=run_id,
+                    details={"operation": operation},
+                )
 
 
 class WindowsNamedPipeClient:

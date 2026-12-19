@@ -319,10 +319,22 @@ def _is_retryable_session_exception(exc: BaseException) -> bool:
     if isinstance(exc, OSError):
         return True
     try:
-        from miner.hybrid_miner_adapter import TransientBrokerTimeoutError
+        from miner.hybrid_miner_adapter import (
+            TransientBrokerReadinessError,
+            TransientBrokerTimeoutError,
+        )
     except ImportError:
         return False
-    return isinstance(exc, TransientBrokerTimeoutError)
+    return isinstance(
+        exc,
+        (TransientBrokerTimeoutError, TransientBrokerReadinessError),
+    ) or (
+        isinstance(exc, MiningControllerError)
+        and isinstance(
+            exc.__cause__,
+            (TransientBrokerTimeoutError, TransientBrokerReadinessError),
+        )
+    )
 
 
 class ContinuousMiningSupervisor:
@@ -389,10 +401,21 @@ class ContinuousMiningSupervisor:
                     if not _is_retryable_session_exception(exc):
                         raise
                     last_error = exc
+                    try:
+                        from miner.hybrid_miner_adapter import TransientBrokerReadinessError
+                    except ImportError:
+                        TransientBrokerReadinessError = ()
+                    is_readiness = isinstance(exc, TransientBrokerReadinessError) or isinstance(
+                        getattr(exc, "__cause__", None), TransientBrokerReadinessError
+                    )
                     last_outcome = SessionOutcome(
                         "session_error"
                         if isinstance(exc, OSError)
-                        else "broker_timeout_retryable",
+                        else (
+                            "broker_readiness_retryable"
+                            if is_readiness
+                            else "broker_timeout_retryable"
+                        ),
                         False,
                         False,
                         0,

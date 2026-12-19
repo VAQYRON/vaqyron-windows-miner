@@ -223,8 +223,8 @@ def main() -> int:
     )
     ap.add_argument("--payload-dir", required=True, help="Path to staged VAQYRON/ runtime directory")
     ap.add_argument("--out-dir", required=True, help="Output directory for unsigned MSI candidates")
-    ap.add_argument("--clean-version", default="1.1.25")
-    ap.add_argument("--upgrade-version", default="1.1.26")
+    ap.add_argument("--clean-version", default="1.1.33")
+    ap.add_argument("--upgrade-version", default="1.1.34")
     args = ap.parse_args()
 
     clean_tuple = validate_msi_version("clean-version", args.clean_version)

@@ -31,6 +31,21 @@ class TransientBrokerTimeoutError(HybridMinerAdapterError):
         super().__init__(message)
 
 
+class TransientBrokerReadinessError(HybridMinerAdapterError):
+    """Retryable temporary Core/wallet/RPC readiness unavailability during broker authorization."""
+
+    def __init__(
+        self,
+        message: str,
+        *,
+        stage: str,
+        predicate: str = "client.broker_temporary_readiness_unavailable",
+    ) -> None:
+        self.stage = stage
+        self.predicate = predicate
+        super().__init__(message)
+
+
 @dataclass(frozen=True, slots=True)
 class HybridProductionMinerAuthorization:
     authorization_id: str
@@ -123,6 +138,23 @@ class HybridProductionMiningAuthorizationGuard:
             },
         )
 
+    def _emit_readiness_diagnostic(self, stage: str, exc: Exception) -> None:
+        if self._diagnostic_sink is None:
+            return
+        from core.windows_service_host import emit_runtime_diagnostic
+
+        emit_runtime_diagnostic(
+            self._diagnostic_sink,
+            component="hybrid_miner_adapter",
+            operation="broker_authorization_readiness",
+            outcome="retryable_readiness",
+            details={
+                "stage": stage,
+                "failure_predicate": getattr(exc, "predicate", None),
+                "exception_type": type(exc).__name__,
+            },
+        )
+
     def begin(
         self,
         *,
@@ -130,6 +162,7 @@ class HybridProductionMiningAuthorizationGuard:
         max_runtime_seconds: float,
     ) -> None:
         from core.hybrid_mining_authorization import HybridMiningAuthorization
+        from core.hybrid_service_broker import HybridBrokerTemporaryReadinessError
         from core.windows_named_pipe import is_transient_named_pipe_error
 
         with self._lock:
@@ -142,6 +175,14 @@ class HybridProductionMiningAuthorizationGuard:
                     max_total_attempts=max_total_attempts,
                     max_runtime_seconds=max_runtime_seconds,
                 )
+            except HybridBrokerTemporaryReadinessError as exc:
+                self._authorization = None
+                self._emit_readiness_diagnostic("issue_mining_authorization", exc)
+                raise TransientBrokerReadinessError(
+                    "Core/wallet readiness temporarily unavailable during authorization issuance",
+                    stage="issue_mining_authorization",
+                    predicate=exc.predicate,
+                ) from exc
             except Exception as exc:
                 if is_transient_named_pipe_error(exc):
                     self._authorization = None
@@ -160,6 +201,14 @@ class HybridProductionMiningAuthorizationGuard:
                 self._native_binding(authorization)
             try:
                 self._broker_client.consume_mining_authorization(authorization)
+            except HybridBrokerTemporaryReadinessError as exc:
+                self._authorization = None
+                self._emit_readiness_diagnostic("consume_mining_authorization", exc)
+                raise TransientBrokerReadinessError(
+                    "Core/wallet readiness temporarily unavailable during authorization consumption; discarding unconsumed authorization",
+                    stage="consume_mining_authorization",
+                    predicate=exc.predicate,
+                ) from exc
             except Exception as exc:
                 if is_transient_named_pipe_error(exc):
                     self._authorization = None

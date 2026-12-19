@@ -778,7 +778,7 @@ class HybridWalletRpcTransport:
 
         elif method == "listtransactions":
             allowed = (type(values) is list and len(values) == 4 and values[0] == "*"
-                       and type(values[1]) is int and values[1] == 200
+                       and type(values[1]) is int and values[1] in (1, 25, 200)
                        and type(values[2]) is int and 0 <= values[2] <= 2147483647
                        and values[3] is False)
         elif method == "getblockhash":

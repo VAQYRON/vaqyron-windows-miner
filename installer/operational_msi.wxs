@@ -18,6 +18,8 @@
     <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
 
     <Property Id="VAQYRON_NETWORK" Value="testnet" />
+    <Icon Id="VaqyronAppIcon" SourceFile="gui\assets\vaqyron.ico" />
+    <Property Id="ARPPRODUCTICON" Value="VaqyronAppIcon" />
     <Property Id="VAQYRON_MAINNET_ENABLED" Value="0" />
     <Property Id="VAQYRON_AUTOSTART" Value="0" />
     <Property Id="VAQYRON_INSTALLATION_ID" Secure="yes" Hidden="yes" />
@@ -288,15 +290,16 @@
       </RegistryValue>
     </Component>
     <Component Id="DashboardLinks" Directory="VaqyronStartMenu" Guid="BC974CA9-65AD-4B32-A4BB-6C62351CFD0F">
-      <Shortcut Id="GuiStart" Name="VAQYRON TESTNET Dashboard"
+      <Shortcut Id="GuiStart" Name="VAQYRON TESTNET Dashboard" Icon="VaqyronAppIcon"
           Target="[GUIRUNTIME]pythonw.exe" WorkingDirectory="GUI" Arguments="-I -B -m gui_host" />
-      <Shortcut Id="GuiDesktop" Directory="DesktopFolder" Name="VAQYRON TESTNET Dashboard"
+      <Shortcut Id="GuiDesktop" Directory="DesktopFolder" Name="VAQYRON TESTNET Dashboard" Icon="VaqyronAppIcon"
           Target="[GUIRUNTIME]pythonw.exe" WorkingDirectory="GUI" Arguments="-I -B -m gui_host" />
       <RegistryValue Root="HKLM" Key="SOFTWARE\VAQYRON\Testnet" Name="DashboardVersion" Type="string" Value="$(var.M5Version)" KeyPath="yes" />
     </Component>
     <Component Id="LauncherShortcutComponent" Directory="VaqyronStartMenu" Guid="AAAAAAAA-AAAA-AAAA-AAAA-AAAAAAAAAAAA">
       <Shortcut Id="ValidateLauncherShortcut"
           Name="VAQYRON TESTNET Configuration"
+          Icon="VaqyronAppIcon"
           Description="Validate TESTNET configuration without live operations"
           Target="[PYTHONRUNTIME]python.exe"
           Arguments="-I -B -m miner hybrid validate-config --network testnet --program-files &quot;[ProgramFiles64Folder]VAQYRON&quot; --program-data &quot;[CommonAppDataFolder]VAQYRON&quot;" />
