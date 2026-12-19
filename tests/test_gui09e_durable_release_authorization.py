@@ -23,6 +23,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -57,6 +58,22 @@ def _canon(obj: dict) -> bytes:
     return json.dumps(obj, sort_keys=True, separators=(",", ":")).encode("ascii")
 
 
+def _winps_env() -> dict[str, str]:
+    """Return a clean environment for child Windows PowerShell 5.1 processes.
+
+    When tests run under PowerShell 7 (e.g., GitHub Actions `shell: pwsh`),
+    inheriting `PSModulePath` causes Windows PowerShell 5.1 (`powershell.exe`)
+    to resolve PowerShell 7's Core-only `Microsoft.PowerShell.Utility` module,
+    making built-in commands like `Get-FileHash` unavailable.
+    """
+    env = {k: v for k, v in os.environ.items() if k.upper() != "PSMODULEPATH"}
+    sys_root = os.environ.get("SystemRoot", r"C:\Windows")
+    env["PSModulePath"] = os.path.join(
+        sys_root, "System32", "WindowsPowerShell", "v1.0", "Modules"
+    )
+    return env
+
+
 def _ps_generate_cng_keypair_and_sign(work_dir: Path, payloads: dict[str, bytes]) -> tuple[Path, str, dict[str, bytes]]:
     """Create a disposable Windows CNG ECDSA-P256 keypair in memory, export ECCPUBLICBLOB, and sign payloads."""
     in_dir = work_dir / "_sign_in"
@@ -83,7 +100,7 @@ try {{
     $key.Dispose()
 }}
 """
-    subprocess.run(["powershell.exe", "-NoProfile", "-Command", ps], check=True)
+    subprocess.run(["powershell.exe", "-NoProfile", "-Command", ps], env=_winps_env(), check=True)
     pub_path = out_dir / "public-key.b64"
     pub_blob = base64.b64decode(pub_path.read_text(encoding="ascii").strip())
     key_id = hashlib.sha256(pub_blob).hexdigest()
@@ -408,7 +425,7 @@ try {{
     $key.Dispose()
 }}
 """
-        subprocess.run(["powershell.exe", "-NoProfile", "-Command", ps_gen], check=True)
+        subprocess.run(["powershell.exe", "-NoProfile", "-Command", ps_gen], env=_winps_env(), check=True)
         key_id = (tmp / "key_id.txt").read_text(encoding="ascii").strip()
 
         # 1. Verify full Python cryptographic pipeline on 1-year-old durable v4 release!
@@ -524,6 +541,7 @@ try {{
                 "-File", str(bundle / "Install-VaqyronTestnet.ps1"),
                 "-BundleDir", str(bundle), "-VerifyOnly",
             ],
+            env=_winps_env(),
             capture_output=True, text=True, check=False,
         )
         assert res.returncode == 0, f"Wrapper VerifyOnly failed: {res.stdout}\n{res.stderr}"
@@ -538,6 +556,7 @@ try {{
                 "-File", str(bundle / "Install-VaqyronTestnet.ps1"),
                 "-BundleDir", str(bundle), "-VerifyOnly",
             ],
+            env=_winps_env(),
             capture_output=True, text=True, check=False,
         )
         assert res_bad.returncode != 0, "Wrapper accepted tampered provision.bin!"

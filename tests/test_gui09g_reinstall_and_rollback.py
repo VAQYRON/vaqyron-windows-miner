@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
 import secrets
 import shutil
@@ -43,6 +44,22 @@ import installer.hybrid_msi_custom_action as hmca
 import test_gui09b_maintenance_recovery as maint
 
 LAPTOP_PROV_TX = "6a5fad8a86e64c877f7cdd3cd5623aab"
+
+
+def _winps_env() -> dict[str, str]:
+    """Return a clean environment for child Windows PowerShell 5.1 processes.
+
+    When tests run under PowerShell 7 (e.g., GitHub Actions `shell: pwsh`),
+    inheriting `PSModulePath` causes Windows PowerShell 5.1 (`powershell.exe`)
+    to resolve PowerShell 7's Core-only `Microsoft.PowerShell.Utility` module,
+    making built-in commands like `Get-FileHash` unavailable.
+    """
+    env = {k: v for k, v in os.environ.items() if k.upper() != "PSMODULEPATH"}
+    sys_root = os.environ.get("SystemRoot", r"C:\Windows")
+    env["PSModulePath"] = os.path.join(
+        sys_root, "System32", "WindowsPowerShell", "v1.0", "Modules"
+    )
+    return env
 LAPTOP_UPG_TX = "032d01766e65a5af8621c714e45f1b9b"
 TARGET = r"C:\ProgramData\VAQYRON\testnet\state"
 INSTALL_ID = "hybrid-53d0b231c785fd63e4086c69b8be8b50"
@@ -218,12 +235,13 @@ try {{
     [IO.File]::WriteAllBytes('{bundle}\SHA256SUMS.txt.sig', $key.SignData($sumsBytes))
 }} finally {{ $key.Dispose() }}
 """
-        subprocess.run(["powershell.exe", "-NoProfile", "-Command", ps_gen], check=True)
+        subprocess.run(["powershell.exe", "-NoProfile", "-Command", ps_gen], env=_winps_env(), check=True)
         tx_ids = []
         for _ in range(2):
             res = subprocess.run(
                 ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass",
                  "-File", str(bundle / "Install-VaqyronTestnet.ps1"), "-BundleDir", str(bundle), "-VerifyOnly"],
+                env=_winps_env(),
                 capture_output=True, text=True, check=True,
             )
             m = re.search(r"TX_ID=([0-9a-f]{32}) RELEASE_AUTH_ID=([0-9a-f]{32})", res.stdout)
