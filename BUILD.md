@@ -7,28 +7,34 @@
 - **OS**: Windows 10 or Windows 11 (64-bit x64)
 - **C++ Toolchain**: Visual Studio 2022 (Desktop development with C++, MSVC x64) + CMake 3.24+ + vcpkg (for `core/` dependencies: `libevent`, `sqlite3`, `boost`, etc.)
 - **.NET SDK**: .NET 8.0 SDK (x64) for `windows-gui/dashboard-host/` and `windows-gui/launcher/`
-- **Python**: Python 3.12+ (64-bit x64) for `windows-miner/` and automated tests
-- **WiX Toolset**: WiX v4 (`wix.exe`) for unsigned MSI packaging (`installer/operational_msi.wxs`)
+- **Python**: Python 3.14.7 (64-bit x64; `windows-miner/` requires Python 3.13+ for `ntpath.isreserved`, and `_REQUIRED_PAYLOADS` expects embedded `python314.dll`)
+- **WiX Toolset**: WiX v4 (`wix.exe`, pinned to `4.0.6` in CI) for unsigned MSI packaging (`installer/operational_msi.wxs`)
 
 ## 1. Build VAQYRON Core (`core/`)
 
 ```powershell
-cd core
-cmake -B build -G "Visual Studio 17 2022" -A x64 -DENABLE_WALLET=ON -DBUILD_GUI=OFF -DBUILD_TESTS=ON
-cmake --build build --config Release --target bitcoind
+cmake -S core -B core/build -G "Visual Studio 17 2022" -A x64 `
+  -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_ROOT\scripts\buildsystems\vcpkg.cmake" `
+  -DVCPKG_TARGET_TRIPLET="x64-windows" `
+  -DVCPKG_MANIFEST_NO_DEFAULT_FEATURES=ON -DVCPKG_MANIFEST_FEATURES="wallet" `
+  -DENABLE_WALLET=ON -DBUILD_GUI=OFF -DBUILD_TESTS=OFF
+cmake --build core/build --config Release --target bitcoind bitcoin_yespower
 ```
 
-Output binary: `core/build/bin/Release/bitcoind.exe`.
+Output binaries: `core/build/bin/Release/bitcoind.exe` and `core/build/lib/Release/bitcoin_yespower.lib`.
 
 ## 2. Build Native Yespower Mining Worker (`native-miner/`)
 
 ```powershell
-cd native-miner
-cmake -B build -G "Visual Studio 17 2022" -A x64 -DVAQYRON_CORE_DIR="$PWD\..\core"
-cmake --build build --config Release
+cmake -S native-miner -B native-miner/build -G "Visual Studio 17 2022" -A x64 `
+  -DVAQYRON_CORE_ROOT="$PWD\core" `
+  -DVAQYRON_BUILD_BLOCK_ASSEMBLER_SELF_TEST=ON `
+  -DCMAKE_PREFIX_PATH="$PWD\core\build\vcpkg_installed\x64-windows"
+cmake --build native-miner/build --config Release
+ctest --test-dir native-miner/build -C Release --output-on-failure
 ```
 
-Output DLLs: `vaqyron_mining_worker.dll` and `vaqyron_yespower_bridge.dll`.
+Output DLLs: `native-miner/build/bridge-bin/vaqyron_mining_worker.dll` and `bin/step3181/vaqyron_yespower_bridge.dll`.
 
 ## 3. Build Windows Dashboard Host (`windows-gui/dashboard-host/`)
 

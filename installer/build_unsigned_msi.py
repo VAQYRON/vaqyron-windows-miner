@@ -13,6 +13,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import runpy
 import secrets
 import shutil
@@ -37,6 +38,22 @@ from installer.hybrid_release_inventory import (
 
 UPGRADE_CODE_UUID = uuid.UUID("4c7f26e1-1766-4b71-ae5b-6de776c1afb7")
 PINNED_KEY_ID = "4d81d0ba080a7f32b45f291a7033632c4a56f1ee4004eafc5a523c66cd0e0ded"
+_MSI_VERSION_RE = re.compile(r"^(0|[1-9][0-9]{0,2})\.(0|[1-9][0-9]{0,2})\.(0|[1-9][0-9]{0,4})$")
+
+
+def validate_msi_version(label: str, value: str) -> tuple[int, int, int]:
+    match = _MSI_VERSION_RE.fullmatch(value)
+    if not match:
+        raise ValueError(
+            f"Invalid {label} '{value}': must match MSI major.minor.build "
+            "(digits and dots only, no leading zeros)."
+        )
+    major, minor, build = (int(match.group(1)), int(match.group(2)), int(match.group(3)))
+    if not (0 <= major <= 255 and 0 <= minor <= 255 and 0 <= build <= 65535):
+        raise ValueError(
+            f"Invalid {label} '{value}': MSI version bounds are 0-255.0-255.0-65535."
+        )
+    return (major, minor, build)
 
 
 def safe_id(relative: str) -> str:
@@ -209,6 +226,14 @@ def main() -> int:
     ap.add_argument("--clean-version", default="1.1.25")
     ap.add_argument("--upgrade-version", default="1.1.26")
     args = ap.parse_args()
+
+    clean_tuple = validate_msi_version("clean-version", args.clean_version)
+    upgrade_tuple = validate_msi_version("upgrade-version", args.upgrade_version)
+    if upgrade_tuple <= clean_tuple:
+        raise ValueError(
+            f"Invalid version pair: upgrade-version ({args.upgrade_version}) must be "
+            f"strictly greater than clean-version ({args.clean_version})."
+        )
 
     wix = find_wix()
     app_dir = Path(args.payload_dir).resolve()

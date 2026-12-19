@@ -228,8 +228,11 @@ if(VAQYRON_BUILD_BLOCK_ASSEMBLER_SELF_TEST)
 endif()
 
 find_package(Python3 COMPONENTS Interpreter REQUIRED)
+if(NOT EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/../tests/test_native_parity.py")
+    message(FATAL_ERROR "Missing required native parity test: ${CMAKE_CURRENT_SOURCE_DIR}/../tests/test_native_parity.py")
+endif()
 add_test(NAME vaqyron_miner_python_native_parity
-    COMMAND "${Python3_EXECUTABLE}"
+    COMMAND "${Python3_EXECUTABLE}" -I -B
         "${CMAKE_CURRENT_SOURCE_DIR}/../tests/test_native_parity.py")
 set_tests_properties(
     vaqyron_miner_offline_self_test
