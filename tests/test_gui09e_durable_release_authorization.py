@@ -344,7 +344,7 @@ def test_schema_and_policy_validation() -> None:
 
 
 def test_end_to_end_signed_payload_receipt_and_wrapper() -> None:
-    tmp = Path(tempfile.mkdtemp(prefix="gui09e_auth_"))
+    tmp = Path(tempfile.mkdtemp(prefix="gui09e_auth_")).resolve()
     try:
         app, inv_bytes, inv_sha, cfg = _build_minimal_payload_tree(tmp)
         now = int(time.time())

@@ -95,7 +95,8 @@ jobs:
       - name: Download & verify pinned Embedded CPython 3.14.7 x64
         shell: pwsh
         run: |
-          $workRoot = Join-Path $env:RUNNER_TEMP "vaqyron-ci"
+          $runnerTemp = (Get-Item -LiteralPath $env:RUNNER_TEMP).FullName
+          $workRoot = Join-Path $runnerTemp "vaqyron-ci"
           New-Item -ItemType Directory -Force -Path $workRoot | Out-Null
           $pyZip = Join-Path $workRoot "python-$env:CPYTHON_EMBED_VERSION-embed-amd64.zip"
           Invoke-WebRequest -Uri $env:CPYTHON_EMBED_URL -OutFile $pyZip
@@ -195,6 +196,10 @@ jobs:
       - name: Run Standalone Python 3.14.7 Regression Suites
         shell: pwsh
         run: |
+          $ciTestTemp = Join-Path $env:VAQYRON_WORK_ROOT "test-tmp"
+          New-Item -ItemType Directory -Force -Path $ciTestTemp | Out-Null
+          $env:TEMP = $ciTestTemp
+          $env:TMP = $ciTestTemp
           & $env:VAQYRON_CI_PYTHON -I -B tests/run_standalone_tests.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 

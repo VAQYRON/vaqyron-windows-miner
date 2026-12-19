@@ -176,7 +176,7 @@ def test_1_per_attempt_txid_separation_and_wrapper_cng() -> None:
         pass
 
     # 1c. Install-VaqyronTestnet.ps1 -VerifyOnly emits DISTINCT TX_IDs across 2 runs for same durable v4 bundle
-    tmp = Path(tempfile.mkdtemp(prefix="gui09g_ps_"))
+    tmp = Path(tempfile.mkdtemp(prefix="gui09g_ps_")).resolve()
     try:
         bundle = tmp / "bundle"
         bundle.mkdir()
@@ -380,7 +380,7 @@ def test_3_pre_init_rollback_and_concurrency() -> None:
         maint._make_receipt = orig_make
 
     # 3b. Concurrent reinstall attempts on real Windows MsiTransactionStore exclusive_session lock
-    tmp_conc = Path(tempfile.mkdtemp(prefix="gui09g_conc_"))
+    tmp_conc = Path(tempfile.mkdtemp(prefix="gui09g_conc_")).resolve()
     try:
         store_path = tmp_conc / "msi-transaction.json"
         gate = threading.Barrier(2)
@@ -437,7 +437,7 @@ def test_4_active_installation_and_lock_revalidation() -> None:
 
     # 4b. Active MSI product registered -> REAL MsiTransactionStore.begin_maintenance(durable_reinstall=True)
     #     under exclusive_session() MUST reject overwrite/downgrade and preserve predecessor + wallet
-    tmp_bm = Path(tempfile.mkdtemp(prefix="gui09g_bm_"))
+    tmp_bm = Path(tempfile.mkdtemp(prefix="gui09g_bm_")).resolve()
     try:
         bm_store_path = tmp_bm / "msi-transaction.json"
         bm_store_path.write_text(json.dumps(tx_upg), encoding="ascii")
@@ -560,7 +560,7 @@ def test_4_active_installation_and_lock_revalidation() -> None:
         assert rc_ok == 0, f"Expected preflight to succeed when uninstalled, got rc={rc_ok}"
 
     # 4e. Exclusive transaction lock required for read_optional_current() and begin_maintenance()
-    tmp_lock = Path(tempfile.mkdtemp(prefix="gui09g_lock_"))
+    tmp_lock = Path(tempfile.mkdtemp(prefix="gui09g_lock_")).resolve()
     try:
         st = hmt.MsiTransactionStore(str(tmp_lock / "msi-transaction.json"))
         for label, fn in (
@@ -588,7 +588,7 @@ def test_4_active_installation_and_lock_revalidation() -> None:
 
     # 4f. Direct MsiProvisioningExecutor._execute_locked() without exclusive_session fails closed,
     #     and with exclusive_session + active MSI product fails closed as MsiProvisioningError
-    tmp_exec = Path(tempfile.mkdtemp(prefix="gui09g_exec_"))
+    tmp_exec = Path(tempfile.mkdtemp(prefix="gui09g_exec_")).resolve()
     try:
         state_dir = tmp_exec / "state"
         state_dir.mkdir(parents=True, exist_ok=True)
